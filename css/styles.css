@@ -984,44 +984,71 @@ nav.top button[data-v="ironverse"].on,.bottom-nav button[data-v="ironverse"].on{
 @media(max-width:900px){.iron-title-row{flex-direction:column;align-items:stretch}.iron-lead{width:100%;max-width:100%}}
 @media(max-width:640px){.iron-title{font-size:13vw}}
 
-/* ===== ambient background from the logo: a very faint SF watermark
-   behind the text and info, with the same small yellow glow as the
-   header logo and the yellow boxes. Kept light so reading is untouched. ===== */
+/* ===== ambient background from the logo: the SF mark sits behind the
+   text and info as a light watermark, with the same small yellow glow
+   as the header logo and the yellow boxes. Visible on purpose, but
+   dimmed enough that reading is untouched. ===== */
 main{position:relative;z-index:1}
 body::before,body::after{content:"";position:fixed;inset:-8vmax;z-index:0;pointer-events:none}
 body::before{
-  background:url("assets/images/photo-04.jpg") center 44%/min(82vmin,760px) auto no-repeat;
-  opacity:.07;filter:saturate(1.15) contrast(1.05) blur(.6px);
-  -webkit-mask-image:radial-gradient(closest-side,#000 34%,transparent 76%);
-  mask-image:radial-gradient(closest-side,#000 34%,transparent 76%);
-  -webkit-mask-size:min(82vmin,760px) min(82vmin,760px);mask-size:min(82vmin,760px) min(82vmin,760px);
+  background:url("assets/images/photo-04.jpg") center 44%/min(86vmin,780px) auto no-repeat;
+  opacity:.17;mix-blend-mode:screen;filter:saturate(1.2) contrast(1.08);
+  -webkit-mask-image:radial-gradient(closest-side,#000 46%,transparent 82%);
+  mask-image:radial-gradient(closest-side,#000 46%,transparent 82%);
+  -webkit-mask-size:min(86vmin,780px) min(86vmin,780px);mask-size:min(86vmin,780px) min(86vmin,780px);
   -webkit-mask-position:center 44%;mask-position:center 44%;
   -webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;
   animation:logoBreath 9s ease-in-out infinite alternate;
 }
 body::after{
   background:
-    radial-gradient(680px 460px at 92% -8%,rgba(240,200,0,.16),transparent 65%),
-    radial-gradient(560px 420px at -8% 104%,rgba(255,217,26,.11),transparent 66%),
-    repeating-linear-gradient(115deg,rgba(255,255,255,.016) 0 1px,transparent 1px 72px);
+    radial-gradient(680px 460px at 92% -8%,rgba(240,200,0,.22),transparent 65%),
+    radial-gradient(560px 420px at -8% 104%,rgba(255,217,26,.16),transparent 66%),
+    repeating-linear-gradient(115deg,rgba(255,255,255,.02) 0 1px,transparent 1px 72px);
   animation:glowDrift 14s ease-in-out infinite alternate;
 }
-@keyframes logoBreath{from{opacity:.058;transform:scale(1)}to{opacity:.085;transform:scale(1.025)}}
-@keyframes glowDrift{from{opacity:.75;transform:translate3d(0,0,0)}to{opacity:1;transform:translate3d(-1.2%,1%,0)}}
-/* white section: same logo, washed almost fully out under warm white */
+@keyframes logoBreath{from{opacity:.145;transform:scale(1)}to{opacity:.195;transform:scale(1.025)}}
+@keyframes glowDrift{from{opacity:.8;transform:translate3d(0,0,0)}to{opacity:1;transform:translate3d(-1.2%,1%,0)}}
+/* white section: same logo, washed out under warm white but still there */
 .light{background:
-  radial-gradient(560px 340px at 92% 0%,rgba(240,200,0,.16),transparent 65%),
-  radial-gradient(closest-side,rgba(255,255,255,.94),rgba(255,252,240,.995) 78%),
+  radial-gradient(560px 340px at 92% 0%,rgba(240,200,0,.18),transparent 65%),
+  radial-gradient(closest-side,rgba(255,255,255,.87),rgba(255,252,240,.99) 80%),
   url("assets/images/photo-05.jpg") center/min(72vmin,620px) auto no-repeat,#fff}
-.step{border:1px solid rgba(0,0,0,.05);background-image:radial-gradient(340px 200px at 88% -12%,rgba(240,200,0,.14),transparent 62%)}
+.step{border:1px solid rgba(0,0,0,.05);background-image:radial-gradient(340px 200px at 88% -12%,rgba(240,200,0,.16),transparent 62%)}
 /* info surfaces: a soft yellow sheen from the top corner, like light
    falling from the logo — no change to layout or text contrast */
-.card,.panel,.kpi,.price:not(.hot),.row-item,.tip,.ex-item,.prog-member,.stat,.iron-how article,.iron-time,.sheet{
-  background-image:radial-gradient(420px 220px at 88% -10%,rgba(240,200,0,.075),transparent 62%),linear-gradient(180deg,rgba(255,255,255,.022),transparent 42%)}
+.kpi,.price:not(.hot),.row-item,.tip,.ex-item,.prog-member,.stat,.iron-how article{
+  background-image:radial-gradient(420px 220px at 88% -10%,rgba(240,200,0,.1),transparent 62%),linear-gradient(180deg,rgba(255,255,255,.022),transparent 42%)}
+/* big surfaces carry the logo itself in the corner, dimmed under a dark
+   wash, so the background is present inside the member space too —
+   where opaque panels would otherwise hide the page watermark. */
+.panel,.card,.sheet,.iron-time,.iron-panel{
+  background-image:
+    radial-gradient(420px 220px at 88% -10%,rgba(240,200,0,.11),transparent 62%),
+    linear-gradient(rgba(13,13,16,.865),rgba(13,13,16,.865)),
+    url("assets/images/photo-06.jpg");
+  background-repeat:no-repeat,no-repeat,no-repeat;
+  background-position:88% -10%,0 0,left -34px bottom -34px;
+  background-size:auto,auto,190px auto}
 .iron-time{background-color:#101013}
-.qr-card{background-color:#101013;background-image:radial-gradient(420px 240px at 88% -10%,rgba(240,200,0,.12),transparent 62%),linear-gradient(165deg,#1b1b1f,#0c0c0e)}
-.auth-card{background-image:radial-gradient(420px 240px at 88% -10%,rgba(240,200,0,.1),transparent 62%)!important}
-#auth::before{background:radial-gradient(640px 440px at 90% -6%,rgba(240,200,0,.14),transparent 65%),linear-gradient(0deg,rgba(0,0,0,.97),rgba(0,0,0,.9) 55%,rgba(0,0,0,.82))!important}
+.qr-card{background-color:#101013;background-image:
+  radial-gradient(420px 240px at 88% -10%,rgba(240,200,0,.14),transparent 62%),
+  linear-gradient(rgba(13,13,16,.88),rgba(13,13,16,.88)),
+  url("assets/images/photo-07.jpg");
+  background-repeat:no-repeat,no-repeat,no-repeat;
+  background-position:88% -10%,0 0,left -30px bottom -30px;
+  background-size:auto,auto,170px auto}
+.auth-card{background-image:
+  radial-gradient(420px 240px at 88% -10%,rgba(240,200,0,.12),transparent 62%),
+  linear-gradient(rgba(13,13,16,.9),rgba(13,13,16,.9)),
+  url("assets/images/photo-08.jpg")!important;
+  background-repeat:no-repeat,no-repeat,no-repeat!important;
+  background-position:88% -10%,0 0,left -28px bottom -28px!important;
+  background-size:auto,auto,160px auto!important}
+#auth::before{background:
+  radial-gradient(640px 440px at 90% -6%,rgba(240,200,0,.18),transparent 65%),
+  linear-gradient(0deg,rgba(0,0,0,.94),rgba(0,0,0,.86) 55%,rgba(0,0,0,.78)),
+  url("assets/images/photo-09.jpg") center/min(80vmin,660px) auto no-repeat!important}
 footer{background-image:radial-gradient(720px 360px at 50% -24%,rgba(240,200,0,.08),transparent 66%)}
 h2.sec em{text-shadow:0 0 26px rgba(240,200,0,.35)}
 .light h2.sec em{text-shadow:none}
@@ -1036,3 +1063,27 @@ input:focus,select:focus,textarea:focus{box-shadow:0 0 0 4px rgba(240,200,0,.14)
 @media(prefers-reduced-motion:reduce){body::before,body::after{animation:none}}
 @media print{body::before,body::after{display:none}}
 
+/* ===== progress charts: every point labelled, chart pans sideways =====
+   Points keep a fixed spacing however long the history gets, so labels
+   never crowd: the chart grows wider and the member drags / scrolls it
+   to travel through months of records. Latest point shows first. */
+.chart-wrap{margin-top:4px}
+.chart-scroll{overflow-x:auto;overflow-y:hidden;direction:ltr;border:1px solid var(--line);border-radius:18px;
+  background:rgba(255,255,255,.025);padding:8px 4px 4px;cursor:grab;user-select:none;-webkit-user-select:none;
+  overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y;
+  scrollbar-width:thin;scrollbar-color:rgba(240,200,0,.7) rgba(255,255,255,.08)}
+.chart-scroll:active{cursor:grabbing}
+.chart-scroll::-webkit-scrollbar{height:8px}
+.chart-scroll::-webkit-scrollbar-track{background:rgba(255,255,255,.06);border-radius:99px}
+.chart-scroll::-webkit-scrollbar-thumb{background:rgba(240,200,0,.65);border-radius:99px}
+.chart-scroll svg{display:block}
+.chart-point-label{paint-order:stroke;stroke:#101013;stroke-width:4px;stroke-linejoin:round;font-family:Cairo,sans-serif}
+.chart-nav{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:8px;color:var(--mut);font-size:13px;font-weight:800;line-height:1.7;direction:ltr}
+.chart-nav span{flex:1;text-align:center;direction:rtl}
+.chart-nav button{flex:none;width:46px;height:44px;border-radius:50%;border:1px solid var(--line);background:#16161a;color:#ffe27a;font-size:19px;font-weight:900;transition:.2s}
+.chart-nav button:hover{border-color:var(--red)}
+.chart-nav button:active{transform:scale(.92)}
+/* account-save status chip in the member space */
+#syncChip.saving{color:#ffe27a;border-color:rgba(240,200,0,.55);background:rgba(240,200,0,.12)}
+#syncChip.saved{color:#5eeaa0;border-color:rgba(0,200,83,.5);background:rgba(0,200,83,.12)}
+#syncChip.local{color:#ffb3ae;border-color:rgba(225,6,0,.5);background:rgba(225,6,0,.12)}

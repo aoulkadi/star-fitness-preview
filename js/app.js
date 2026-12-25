@@ -577,14 +577,15 @@ function openAccountMenu(){
   $("accountMenu").innerHTML=`
     <div class="acct-head"><div class="avatar">${initials(n||currentUser.email)}</div>
       <div class="grow"><b>${n?esc(n):"الحساب ديالي"}</b>
-      <span>${owner?"حساب صاحب الصالة ★":"حساب عضو"} · مسجل الدخول ✓</span></div></div>
+      <span>${owner?"حساب Admin ★ — "+esc(adminTitle()):"حساب عضو"} · مسجل الدخول ✓</span></div></div>
     <div class="acct-info">
       <div><span>الإيميل</span><b dir="ltr">${esc(currentUser.email)}</b></div>
       ${phone?`<div><span>نمرة واتساب</span><b class="num" dir="ltr">${esc(phone)}</b></div>`:""}
       <div><span>تأكيد الإيميل</span><b>مؤكد ✓</b></div>
-      <div><span>نوع الحساب</span><b>${owner?"صاحب الصالة ★":"عضو"}</b></div>
+      <div><span>نوع الحساب</span><b>${owner?"Admin ★ — "+esc(adminTitle()):"عضو"}</b></div>
     </div>
     <button class="acct-btn primary" onclick="closeAccountMenu();go('${owner?"owner":"member"}')"><span>${owner?"لوحة صاحب الصالة":"فضاء العضو — كود QR ديالي"}</span><span>★</span></button>
+    ${owner?`<button class="acct-btn" onclick="closeAccountMenu();go('owner');setTimeout(()=>{const el=$('adminQrWrap');if(el)el.scrollIntoView({behavior:'smooth',block:'start'})},80)"><span>QR الإدارة ديالي ★</span><span>‹</span></button>`:""}
     <button class="acct-btn" onclick="closeAccountMenu();openChangePassword()"><span>تغيير كلمة السر</span><span>‹</span></button>
     <button class="acct-btn danger" onclick="logout()"><span>تسجيل الخروج</span><span>‹</span></button>`;
   $("accountMenu").classList.add("on");
@@ -931,14 +932,14 @@ function genQrSecret(){
    Returns null where WebCrypto is unavailable (insecure context);
    such a code is never drawn and never accepted. */
 const hmacKeys={};
-async function qrSig(body,secret){
+async function qrSig(body,secret,prefix){
   if(!secret||!window.crypto||!crypto.subtle)return null;
   try{
     if(!hmacKeys[secret])
       hmacKeys[secret]=await crypto.subtle.importKey("raw",
         new TextEncoder().encode(secret),{name:"HMAC",hash:"SHA-256"},false,["sign"]);
     const mac=await crypto.subtle.sign("HMAC",hmacKeys[secret],
-      new TextEncoder().encode("SF1."+body));
+      new TextEncoder().encode((prefix||"SF1.")+body));
     return [...new Uint8Array(mac)].map(b=>b.toString(16).padStart(2,"0")).join("").slice(0,32);
   }catch(e){return null}
 }
@@ -1293,6 +1294,204 @@ function bookClass(id){
 /* No member-side renewal: expiry/frozen/plan change only in the owner
    panel, after the owner confirms cash payment in the gym. */
 
+
+/* ================= admin QR: static signed badge for admin accounts =================
+   Admin accounts (app_metadata role "owner") get their OWN QR, separate
+   from the member QR. It is STATIC on purpose: it does not rotate every
+   30 seconds like a member code. But static does not mean forgeable:
+   the payload {account id, name, title} is HMAC-signed with a secret
+   generated on that admin's own phone and stored only there, and the
+   door verifies it against the admin registry kept on the door device.
+   An admin registers on the door device once — automatically when they
+   sign in on it, or by handing the owner their one-time registration
+   code to paste in the panel. Unknown account id or bad signature =
+   refused, and the door shows the name/title from the registry entry,
+   never from the scanned payload, so nobody can fabricate a code
+   claiming to be مول لاصال or المطور. Scanning it never opens a member
+   subscription and never records a member check-in: the door shows a
+   distinct gold panel naming who this is. If a screenshot of the badge
+   leaks, the admin rotates the secret and the old code dies. */
+const ADMIN_TITLES=["مول لاصال","المطور","المدرب","إدارة الصالة"];
+const ADMIN_REGISTRY_KEY="starfitness_admin_registry_v1";
+function adminTitle(){
+  if(!currentUser)return "مول لاصال";
+  const md=currentUser.app_metadata||{},um=currentUser.user_metadata||{};
+  if(typeof md.admin_title==="string"&&md.admin_title.trim())return md.admin_title.trim().slice(0,40);
+  if(Array.isArray(md.roles)&&md.roles.includes("developer"))return "المطور";
+  if(typeof um.admin_title==="string"&&um.admin_title.trim())return um.admin_title.trim().slice(0,40);
+  try{const t=localStorage.getItem("starfitness_admin_title_"+currentUser.id);if(t)return t.slice(0,40)}catch(e){}
+  return "مول لاصال";
+}
+const adminName=()=>authName()||(currentUser?currentUser.email.split("@")[0]:"");
+function adminSecret(){
+  if(!isOwnerAccount())return null;
+  const key="starfitness_admin_secret_"+currentUser.id;
+  try{
+    let sec=localStorage.getItem(key);
+    if(!sec||!/^[0-9a-f]{24,64}$/i.test(sec)){sec=genQrSecret();localStorage.setItem(key,sec)}
+    return sec;
+  }catch(e){return null}
+}
+function adminRegistry(){
+  try{const list=JSON.parse(localStorage.getItem(ADMIN_REGISTRY_KEY));
+    if(Array.isArray(list))return list.filter(a=>a&&a.i&&a.n&&a.t&&/^[0-9a-f]{24,64}$/i.test(a.s||""));}catch(e){}
+  return [];
+}
+function saveAdminRegistry(list){
+  try{localStorage.setItem(ADMIN_REGISTRY_KEY,JSON.stringify(list))}catch(e){}
+}
+function upsertAdminBadge(entry){
+  const list=adminRegistry().filter(a=>a.i!==entry.i);
+  list.push(entry);saveAdminRegistry(list);
+}
+/* Signing in as admin on this device proves the account, so this
+   device (the door) registers the badge by itself. */
+function ensureSelfRegistered(){
+  if(!isOwnerAccount())return;
+  const sec=adminSecret();if(!sec)return;
+  upsertAdminBadge({i:currentUser.id,n:adminName().slice(0,60),t:adminTitle(),s:sec});
+}
+async function adminQrText(){
+  if(!isOwnerAccount())return null; /* members never get an admin QR */
+  const sec=adminSecret();if(!sec)return null;
+  const body=b64uEncode(JSON.stringify({i:currentUser.id,n:adminName().slice(0,60),t:adminTitle()}));
+  const sig=await qrSig(body,sec,"SF-ADMIN.");
+  return sig?"SF-ADMIN.1."+body+"."+sig:null;
+}
+function adminEnrollCode(){
+  if(!isOwnerAccount())return "";
+  const sec=adminSecret();if(!sec)return "";
+  return "SF-ADMIN-ENROLL."+b64uEncode(JSON.stringify(
+    {i:currentUser.id,n:adminName().slice(0,60),t:adminTitle(),s:sec}));
+}
+function parseAdminQrText(text){
+  const t=String(text||"").trim();
+  if(!t.startsWith("SF-ADMIN."))return null;
+  const m=t.match(/^SF-ADMIN\.1\.([A-Za-z0-9_-]+)\.([0-9a-f]{32})$/);
+  if(!m)return{bad:true};
+  let p;try{p=JSON.parse(b64uDecode(m[1]))}catch(e){return{bad:true}}
+  if(!p||typeof p.i!=="string"||!p.i||p.i.length>80
+     ||typeof p.n!=="string"||!p.n.trim()||p.n.length>80
+     ||typeof p.t!=="string"||!p.t.trim()||p.t.length>60)return{bad:true};
+  return{p,body:m[1],sig:m[2]};
+}
+function drawQrInto(canvas,text,label){
+  if(!canvas||typeof qrcode!=="function"||!text)return;
+  const x=canvas.getContext("2d");
+  x.fillStyle="#fff";x.fillRect(0,0,canvas.width,canvas.height);
+  const qr=qrcode(0,"M");qr.addData(text);qr.make();
+  const n=qr.getModuleCount(),quiet=4;
+  const cell=Math.floor(canvas.width/(n+quiet*2));
+  const off=Math.floor((canvas.width-cell*(n+quiet*2))/2)+quiet*cell;
+  x.fillStyle="#0a0a0a";
+  for(let r=0;r<n;r++)for(let col=0;col<n;col++)
+    if(qr.isDark(r,col))x.fillRect(off+col*cell,off+r*cell,cell,cell);
+  canvas.setAttribute("aria-label",label||"QR");
+}
+function renderAdminQr(){
+  const wrap=$("adminQrWrap");if(!wrap)return;
+  if(!isOwnerAccount()){wrap.innerHTML="";return}
+  ensureSelfRegistered();
+  const name=adminName(),title=adminTitle(),registry=adminRegistry();
+  wrap.innerHTML=`<div class="admin-qr-card">
+    <div class="admin-qr-grid">
+      <canvas id="adminQrCanvas" width="460" height="460" aria-label="QR الإدارة ديال ${esc(name)}"></canvas>
+      <div>
+        <span class="chip amber">QR الإدارة ★ — ثابت وموقّع</span>
+        <h3 style="margin-top:10px">QR ديالك نتا، ${esc(name.split(" ")[0])}</h3>
+        <p>هادا QR خاص غير بحسابات <bdi>Admin</bdi>، وماشي بحال QR ديال الأعضاء: <b>ثابت وما كيتبدلش</b> كل 30 ثانية، ولكن موقّع بسر خاص بيك، وجهاز الباب كيتحقق منو قبل ما يبين الخانة الذهبية فيها شكون صاحب السكان: <b>${esc(title)}</b> — ما كيتسجلش كدخول عضو وما كيفتح حتى اشتراك، وحتى واحد ما يقدر يصنع QR مزور بصفتك.</p>
+        <p><span class="admin-badge">★ ${esc(title)}</span></p>
+        <div class="admin-title-row">
+          <div class="field"><label for="adminTitleSel">الصفة اللي تبان في السكان</label>
+            <select id="adminTitleSel">${ADMIN_TITLES.map(t=>`<option value="${esc(t)}" ${t===title?"selected":""}>${esc(t)}</option>`).join("")}</select></div>
+          <button type="button" class="btn sm" onclick="saveAdminTitle()">حفظ الصفة</button>
+        </div>
+        <div class="field" style="margin-top:16px"><label for="adminEnrollOut">كود تسجيل هاد QR في جهاز الباب — مرة وحدة</label>
+          <div class="row"><input id="adminEnrollOut" readonly value="${esc(adminEnrollCode())}" dir="ltr" aria-label="كود تسجيل QR الإدارة">
+          <button type="button" class="btn sm ghost" onclick="copyAdminEnroll()">نسخ الكود</button></div>
+          <p style="margin:8px 0 0;font-size:13.5px">إلا سكانيتي QR ديالك من جهاز آخر، خاص داك الجهاز يكون مسجل فيه هاد الكود مرة وحدة (ولا تسجل الدخول بحسابك فيه وغادي يتسجل بوحدو). ما تشاركش هاد الكود مع الأعضاء.</p></div>
+        <div class="field"><label for="adminEnrollIn">تسجيل QR ديال Admin آخر في هاد الجهاز</label>
+          <div class="row"><input id="adminEnrollIn" placeholder="SF-ADMIN-ENROLL.…" dir="ltr" autocomplete="off" aria-label="كود تسجيل Admin آخر">
+          <button type="button" class="btn sm" onclick="registerAdminFromCode()">سجل Admin</button></div></div>
+        <p style="margin:0 0 8px"><b style="color:#fff">Admins المسجلين في هاد الجهاز (${registry.length}):</b></p>
+        ${registry.map(a=>`<div class="row-item" style="margin-bottom:8px"><div class="avatar">★</div>
+          <div class="grow"><b>${esc(a.n)}${a.i===currentUser.id?" (نتا)":""}</b><span>${esc(a.t)}</span></div>
+          ${a.i===currentUser.id?"":`<button type="button" class="mini-btn danger" onclick="removeAdminBadge('${esc(a.i)}')">حيد التسجيل</button>`}</div>`).join("")}
+        <button type="button" class="mini-btn danger" onclick="confirmRegenAdminSecret()">تسربات تصويرة QR ديالي — بدل السر</button>
+      </div>
+    </div>
+  </div>`;
+  adminQrText().then(text=>{
+    const c=$("adminQrCanvas");
+    if(c&&text)drawQrInto(c,text,"QR الإدارة ديال "+name+" — "+title);
+  });
+}
+async function saveAdminTitle(){
+  if(!ownerOnly())return;
+  const sel=$("adminTitleSel"),title=sel?sel.value:"";
+  if(!ADMIN_TITLES.includes(title))return;
+  try{localStorage.setItem("starfitness_admin_title_"+currentUser.id,title)}catch(e){}
+  if(sb){try{const r=await sb.auth.updateUser({data:{admin_title:title}});
+    if(r&&r.data&&r.data.user)currentUser=r.data.user;}catch(e){}}
+  renderAdminQr();vibrate([40,50,90]);
+  toast("تبدلات الصفة ديالك لـ«"+title+"» — QR الإدارة تحدث ★ إلا كان جهاز الباب جهاز آخر، عاود سجل فيه كود التسجيل باش تبان الصفة الجديدة");
+}
+function copyAdminEnroll(){
+  const input=$("adminEnrollOut");if(!input)return;
+  input.select();
+  if(navigator.clipboard&&navigator.clipboard.writeText)
+    navigator.clipboard.writeText(input.value).then(()=>toast("تنسخ كود تسجيل QR الإدارة ✓"),
+      ()=>toast("الكود محدد — نسخو بيدك"));
+  else toast("الكود محدد — نسخو بيدك");
+  vibrate(20);
+}
+function registerAdminFromCode(){
+  if(!ownerOnly())return;
+  const input=$("adminEnrollIn"),code=(input?input.value:"").trim();
+  const m=code.match(/^SF-ADMIN-ENROLL\.([A-Za-z0-9_-]+)$/);
+  let a=null;
+  if(m){try{a=JSON.parse(b64uDecode(m[1]))}catch(e){}}
+  if(!a||typeof a.i!=="string"||!a.i||a.i.length>80
+     ||typeof a.n!=="string"||!a.n.trim()||a.n.length>80
+     ||typeof a.t!=="string"||!a.t.trim()||a.t.length>60
+     ||typeof a.s!=="string"||!/^[0-9a-f]{24,64}$/i.test(a.s)){
+    toast("هاد كود تسجيل Admin ما صحيحش — تأكد منو وعاود");vibrate([70,50,70]);return;
+  }
+  upsertAdminBadge({i:a.i,n:a.n.trim(),t:a.t.trim(),s:a.s});
+  renderAdminQr();vibrate([40,50,90]);
+  toast("تسجل QR الإدارة ديال "+a.n.trim()+" ("+a.t.trim()+") في هاد الجهاز ★");
+}
+function removeAdminBadge(id){
+  if(!ownerOnly())return;
+  saveAdminRegistry(adminRegistry().filter(a=>a.i!==id));
+  renderAdminQr();vibrate(25);toast("تحيد تسجيل داك Admin من هاد الجهاز");
+}
+function confirmRegenAdminSecret(){
+  if(!ownerOnly())return;
+  openModal(`<h3>تبديل سر QR الإدارة</h3>
+    <p style="color:var(--mut);line-height:1.95">غادي يتصنع سر جديد وQR جديد، وأي تصويرة قديمة ديال QR ديالك غادي تولي ما خداماش. من بعد خاصك تعاود تسجل الكود الجديد في جهاز الباب إلا كان جهاز آخر.</p>
+    <div style="display:flex;gap:10px;margin-top:18px;flex-wrap:wrap">
+      <button class="btn" style="flex:1" onclick="doRegenAdminSecret()">آه، بدل السر</button>
+      <button class="btn ghost" style="flex:1" onclick="closeModal()">لا، خليه</button>
+    </div>`);
+}
+function doRegenAdminSecret(){
+  if(!ownerOnly())return;
+  try{localStorage.setItem("starfitness_admin_secret_"+currentUser.id,genQrSecret())}catch(e){}
+  closeModal();renderAdminQr();vibrate([50,60,140]);
+  toast("تبدل سر QR الإدارة — التصويرة القديمة ما بقاتش خدامة ★");
+}
+function showAdminDoorResult(entry){
+  const box=$("doorResult");
+  box.className="admin";
+  box.innerHTML=`<div class="avatar">★</div>
+    <div class="big" style="color:#ffd91a">دخول الإدارة ★</div>
+    <p style="margin:0 0 12px;color:#fff3c4;font-size:20px;font-weight:900">${esc(entry.n)}</p>
+    <p style="margin:0 0 14px"><span class="admin-badge">★ ${esc(entry.t)}</span></p>
+    <p style="margin:0;color:#e8e2c8;font-weight:800">هادا QR ديال الإدارة، ماشي اشتراك عضو — صاحب هاد السكان هو ${esc(entry.t)} ديال الصالة، وتأكدنا من التوقيع ديالو. ما تسجلش كدخول عضو.</p>`;
+  vibrate([70,60,70,60,160]);beep(true);burst(innerWidth/2,innerHeight*.4);
+}
+
 /* ================= door: real camera QR scanner ================= */
 function renderDoorListOnly(){
   const sel=$("doorMember");if(!sel)return;
@@ -1359,6 +1558,25 @@ async function handleScannedText(text){
   lastScanText=t;lastScanAt=now();
   if(!ownerOnly())return;
   const wrap=$("camWrap");
+  const adminRes=parseAdminQrText(t);
+  if(adminRes){
+    /* Admin badge: accepted only if this device knows that admin
+       (registered once) AND the HMAC signature verifies with the
+       registered secret. The name/title shown come from the registry,
+       never from the scanned payload. */
+    const entry=adminRes.bad?null:adminRegistry().find(a=>a.i===adminRes.p.i);
+    if(adminRes.bad||!entry||await qrSig(adminRes.body,entry.s,"SF-ADMIN.")!==adminRes.sig){
+      showDoorError("الكود ما صحيحش ✕",!adminRes.bad&&!entry
+        ?"هاد QR ديال Admin ما مسجلش في هاد الجهاز. خاص صاحب الحساب يسجل الدخول بحسابو في هاد الجهاز مرة وحدة، ولا يعطي كود تسجيل QR الإدارة ديالو لصاحب الصالة يسجلو في لوحة التحكم."
+        :"هاد QR ديال الإدارة ما دازش من التحقق ديال التوقيع. خاص صاحب الحساب يوري QR الإدارة الأصلي من لوحة التحكم ديالو.");
+      setCamStatus("ما تقبلش هاد الكود — QR الإدارة ما تأكدش.","err");
+    }else{
+      if(wrap){wrap.classList.add("hit");setTimeout(()=>wrap.classList.remove("hit"),900)}
+      showAdminDoorResult(entry);
+      setCamStatus("تسكانا QR الإدارة ديال "+entry.n+" ("+entry.t+") — وجه الكاميرا للعضو الجاي.","ok");
+    }
+    return;
+  }
   const res=parseQrText(t);
   if(res.error){
     if(res.error==="foreign")showDoorError("ماشي QR ديال Star Fitness","هاد الكود ما عندو حتى علاقة بالصالة. خاص العضو يوري QR ديالو من فضاء العضو في الموقع.");
@@ -1578,6 +1796,7 @@ function memberRow(m,actions){
     ${chip}${actions||""}</div>`;
 }
 function renderOwner(){if(!ownerOnly())return;
+  renderAdminQr();
   const active=S.members.filter(m=>daysLeft(m)>0&&!m.frozen).length;
   const expiring=S.members.filter(m=>!m.frozen&&daysLeft(m)<=7);
   const monthRev=S.payments.filter(p=>now()-p.date<30*DAY).reduce((a,p)=>a+p.amount,0);

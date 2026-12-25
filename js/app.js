@@ -111,6 +111,7 @@ function seed(){
   members.forEach((m,i)=>{
     m.program=WEEK_TEMPLATES[TEMPLATE_KEYS[i%TEMPLATE_KEYS.length]]();
     m.weights=seedWeights(t,45+(i%6)*7.5);
+    m.bodyWeights=[];
   });
   const pays=[];members.forEach((m,i)=>{if(i%3!==2)pays.push({id:"p"+i,member:m.name,amount:m.plan.includes("3 شهور")?600:250,date:t-(i*2+1)*DAY,method:i%2?"كاش":"تحويل"})});
   return {
@@ -133,7 +134,17 @@ function seed(){
 let S;
 try{S=JSON.parse(localStorage.getItem("starfitness_demo_v2"))||seed()}catch(e){S=seed()}
 const save=()=>{try{if(typeof demoMode!=="undefined"&&demoMode)return;localStorage.setItem("starfitness_demo_v2",JSON.stringify(S))}catch(e){}};
-const me=()=>S.members[S.me]||S.members[0];
+/* The signed-in member's OWN record, loaded from their account (see the
+   account-data section below). While it is set, me() is that member and
+   nobody else: their program, lift log, body-weight log and bookings
+   are theirs alone, identical on every login and every device. With
+   nobody signed in it falls back to the local demo member, which the
+   member space never shows without a real account anyway. */
+let accountMember=null;
+const me=()=>accountMember||S.members[S.me]||S.members[0];
+/* Every change to the member's own data goes through here: local save
+   plus a sync into the account itself. */
+function saveMemberData(){save();try{markAccountDirty()}catch(e){}}
 /* Upgrade saved demo data: every member gets their own week + weight log.
    The old single list / Bench-only log of the demo member is carried over. */
 (function ensureMemberPrograms(){
@@ -154,6 +165,7 @@ const me=()=>S.members[S.me]||S.members[0];
     if(!m.program||typeof m.program!=="object"){m.program=WEEK_TEMPLATES[TEMPLATE_KEYS[i%TEMPLATE_KEYS.length]]();changed=true}
     DAYS.forEach(d=>{if(!Array.isArray(m.program[d.id])){m.program[d.id]=[];changed=true}});
     if(!Array.isArray(m.weights)){m.weights=seedWeights(now(),45+(i%6)*7.5);changed=true}
+    if(!Array.isArray(m.bodyWeights)){m.bodyWeights=[];changed=true}
   });
   if(Array.isArray(S.myProgram)&&S.myProgram.length){
     me().program[todayId()]=S.myProgram.map(e=>({name:e.name,sets:e.sets,reps:e.reps,kg:e.kg||0,done:!!e.done}));
@@ -409,6 +421,7 @@ function proceedAfterAuth(welcome){
   if(Date.now()-lastProceed<1600)return; /* form + auth listener can both fire */
   lastProceed=Date.now();
   demoMode=false;restoreRealData();
+  loadAccountData();refreshAccountData();
   closeAuth();
   const owner=isOwnerAccount();
   mode=owner?"owner":"member";
@@ -420,7 +433,7 @@ function proceedAfterAuth(welcome){
   else if((dest==="owner"||dest==="door")&&!owner){dest="member";welcome=OWNER_DENIED}
   intendedView="auto";
   go(dest);
-  if(pendingBooking){const id=pendingBooking;pendingBooking="";setTimeout(()=>{go("member");const c=S.classes.find(x=>x.id===id);if(c&&!c.booked.includes(me().name))bookClass(id)},80)}
+  if(pendingBooking){const id=pendingBooking;pendingBooking="";setTimeout(()=>{go("member");const c=S.classes.find(x=>x.id===id);if(c&&!isBooked(c))bookClass(id)},80)}
   if(selectedPlan)welcome=(welcome||"مرحباً بيك")+" — العرض المختار: "+selectedPlan+". مرحباً بيك توجه للصالة تخلص تمّا كاش، وصاحب الصالة غادي يفتح ليك الاشتراك مباشرة.";
   vibrate([50,60,50,60,140]);beep(true);burst(innerWidth/2,innerHeight*.45);
   toast(welcome||("مرحباً بيك"+(authName()?" "+authName().split(" ")[0]:"")+" في Star Fitness ★"));
@@ -684,7 +697,7 @@ async function saveRecoveryPassword(){
 async function logout(){
   closeAccountMenu();
   if(sb)await sb.auth.signOut();
-  currentUser=null;demoMode=false;restoreRealData();intendedView="auto";updateAuthUI();refreshQrForAccount();closeModal();
+  currentUser=null;clearAccountData();demoMode=false;restoreRealData();intendedView="auto";updateAuthUI();refreshQrForAccount();closeModal();
   go("home");vibrate(25);
   toast("تسجلتي الخروج. مرحباً بيك في أي وقت ★");
 }
@@ -759,6 +772,8 @@ async function initAuth(){
   sb.auth.onAuthStateChange((event,session)=>{
     const was=currentUser;
     currentUser=session?session.user:null;
+    if(currentUser&&(!was||was.id!==currentUser.id))loadAccountData();
+    if(!currentUser&&was)clearAccountData();
     updateAuthUI();
     if((was&&was.id)!==(currentUser&&currentUser.id))refreshQrForAccount();
     if(currentUser&&!was&&!suppressAuthProceed&&$("auth").classList.contains("on")&&event!=="INITIAL_SESSION"){
@@ -777,9 +792,232 @@ async function initAuth(){
   });
   const {data}=await sb.auth.getSession();
   currentUser=data.session?data.session.user:null;
+  if(currentUser)loadAccountData();
   updateAuthUI();
   refreshQrForAccount();
 }
+
+/* ================= member data lives in the account =================
+   A member's program, lift log, body-weight log and class bookings are
+   stored in their own Supabase account (user_metadata), so every login
+   — any phone, any PC — opens exactly the same information they left,
+   never a fresh demo member and never somebody else's. A copy is also
+   kept on the device under that account's own key, so a change made
+   offline is not lost: it syncs into the account when the connection
+   returns, and whichever copy is newer wins. */
+const ACCOUNT_DATA_KEY="sf_member_v1";
+let accountDataAt=0,accountProgramAt=0,accountSeeded=false;
+let accountSyncState="",accountSyncTimer=null,accountSyncInFlight=false,accountSyncQueued=false;
+let lastAccountRefresh=0,lastProgramJSON="";
+const accountCacheKey=uid=>"starfitness_account_"+uid+"_v1";
+const cloneJSON=v=>{try{return JSON.parse(JSON.stringify(v))}catch(e){return v}};
+function clampNum(v,min,max,fallback){const n=parseFloat(v);return Number.isFinite(n)?Math.min(max,Math.max(min,n)):fallback}
+function clampInt(v,min,max,fallback){return Math.round(clampNum(v,min,max,fallback))}
+function encodeProgram(program){
+  const out={};
+  DAYS.forEach(d=>{out[d.id]=((program&&program[d.id])||[]).map(e=>[e.name,e.sets,e.reps,e.kg||0,e.done?1:0])});
+  return out;
+}
+function decodeProgram(raw){
+  if(!raw||typeof raw!=="object")return null;
+  const out=emptyWeek();
+  DAYS.forEach(d=>{
+    const list=Array.isArray(raw[d.id])?raw[d.id]:[];
+    out[d.id]=list.filter(a=>Array.isArray(a)&&typeof a[0]==="string"&&a[0].trim())
+      .map(a=>({name:String(a[0]).slice(0,80),sets:clampInt(a[1],1,20,4),reps:clampInt(a[2],1,200,10),kg:clampNum(a[3],0,500,0),done:!!a[4]}));
+  });
+  return out;
+}
+function encodeAccountData(){
+  return{v:1,u:accountDataAt,p:accountProgramAt,seeded:accountSeeded?1:0,
+    program:encodeProgram(accountMember.program),
+    weights:accountMember.weights.map(w=>[w.exercise,w.kg,w.date]),
+    body:accountMember.bodyWeights.map(w=>[w.kg,w.date]),
+    bookings:accountMember.bookings.slice(),
+    weightEx:typeof weightEx==="string"?weightEx:"Bench Press"};
+}
+function decodeAccountData(raw){
+  if(!raw||typeof raw!=="object")return null;
+  const program=decodeProgram(raw.program);
+  if(!program)return null;
+  const weights=(Array.isArray(raw.weights)?raw.weights:[])
+    .filter(a=>Array.isArray(a)&&typeof a[0]==="string"&&a[0]&&parseFloat(a[1])>0&&Number.isFinite(+a[2]))
+    .map(a=>({exercise:String(a[0]).slice(0,80),kg:clampNum(a[1],0.5,500,0),date:+a[2]}))
+    .sort((a,b)=>a.date-b.date);
+  const bodyWeights=(Array.isArray(raw.body)?raw.body:[])
+    .filter(a=>Array.isArray(a)&&parseFloat(a[0])>0&&Number.isFinite(+a[1]))
+    .map(a=>({kg:clampNum(a[0],20,400,0),date:+a[1]}))
+    .sort((a,b)=>a.date-b.date);
+  return{program,weights,bodyWeights,
+    bookings:(Array.isArray(raw.bookings)?raw.bookings:[]).filter(x=>typeof x==="string").map(x=>x.slice(0,40)),
+    weightEx:typeof raw.weightEx==="string"&&raw.weightEx?raw.weightEx.slice(0,80):"Bench Press",
+    updatedAt:+raw.u||0,programAt:+raw.p||0,seeded:!!raw.seeded};
+}
+function applyAccountPayload(payload,uid){
+  accountMember={id:"acct:"+uid,accountId:uid,
+    name:authName()||(currentUser?currentUser.email.split("@")[0]:"العضو"),
+    phone:(currentUser&&(currentUser.user_metadata||{}).phone)||"",
+    program:payload.program,weights:payload.weights,bodyWeights:payload.bodyWeights,
+    bookings:payload.bookings.slice()};
+  accountDataAt=payload.updatedAt;accountProgramAt=payload.programAt;accountSeeded=payload.seeded;
+  if(typeof weightEx!=="undefined")weightEx=payload.weightEx||weightEx;
+  lastProgramJSON=JSON.stringify(accountMember.program);
+}
+function writeAccountCache(){
+  if(!currentUser||!accountMember)return;
+  try{localStorage.setItem(accountCacheKey(currentUser.id),JSON.stringify(encodeAccountData()))}catch(e){}
+}
+const bookingsFromClasses=name=>S.classes.filter(c=>c.booked.includes(name)).map(c=>c.id);
+function isBooked(c){
+  return !!c&&((accountMember&&accountMember.bookings.includes(c.id))||c.booked.includes(me().name));
+}
+/* First login ever for this account: if the phone is already enrolled
+   to a membership the owner created, that membership's program and log
+   become the account's own. Otherwise the account starts from the
+   beginner template with empty logs — no invented progress, and the
+   same starting point is written into the account straight away. */
+function freshAccountPayload(){
+  const idn=qrIdentity();
+  const rec=idn.enrolled?S.members.find(x=>x.id===idn.i):null;
+  if(rec)return{program:cloneJSON(rec.program),weights:cloneJSON(rec.weights),bodyWeights:[],
+    bookings:bookingsFromClasses(rec.name),weightEx:"Bench Press",
+    updatedAt:now(),programAt:now(),seeded:false};
+  return{program:WEEK_TEMPLATES[TEMPLATE_KEYS[0]](),weights:[],bodyWeights:[],bookings:[],
+    weightEx:"Bench Press",updatedAt:now(),programAt:now(),seeded:true};
+}
+function loadAccountData(){
+  if(!currentUser){accountMember=null;return}
+  if(accountMember&&accountMember.accountId===currentUser.id){adoptOwnerProgramQueue();return}
+  const fromMeta=decodeAccountData((currentUser.user_metadata||{})[ACCOUNT_DATA_KEY]);
+  let fromCache=null;
+  try{fromCache=decodeAccountData(JSON.parse(localStorage.getItem(accountCacheKey(currentUser.id))))}catch(e){}
+  let payload=null,push=false;
+  if(fromMeta&&fromCache){payload=fromCache.updatedAt>fromMeta.updatedAt?fromCache:fromMeta;push=payload===fromCache}
+  else if(fromMeta)payload=fromMeta;
+  else if(fromCache){payload=fromCache;push=true}
+  if(!payload){payload=freshAccountPayload();push=true}
+  applyAccountPayload(payload,currentUser.id);
+  writeAccountCache();
+  adoptOwnerProgramQueue();
+  setSyncState(push?"saving":"saved");
+  if(push)scheduleAccountSync(600);
+}
+function clearAccountData(){
+  accountMember=null;accountDataAt=0;accountProgramAt=0;accountSeeded=false;
+  accountSyncState="";clearTimeout(accountSyncTimer);
+}
+/* The owner edits a member's program in the panel; the edit is queued
+   under that membership and the member's account adopts it on their
+   next login on this device, then carries it in the account itself. */
+function queueOwnerProgram(m){
+  try{localStorage.setItem("starfitness_owner_program_"+m.id,
+    JSON.stringify({program:encodeProgram(m.program),updatedAt:now()}))}catch(e){}
+}
+function adoptOwnerProgramQueue(){
+  if(!accountMember)return;
+  const idn=qrIdentity();if(!idn.enrolled)return;
+  let q=null;
+  try{q=JSON.parse(localStorage.getItem("starfitness_owner_program_"+idn.i))}catch(e){}
+  if(!q||!(q.updatedAt>accountProgramAt))return;
+  const program=decodeProgram(q.program);if(!program)return;
+  accountMember.program=program;
+  accountProgramAt=q.updatedAt;accountDataAt=now();accountSeeded=false;
+  lastProgramJSON=JSON.stringify(program);
+  writeAccountCache();setSyncState("saving");scheduleAccountSync(600);
+  if(document.querySelector("#view-member.on"))renderMember();
+}
+/* Enrolling this phone to a membership: an account that still holds
+   only its starter template takes over that membership's program and
+   log once. An account with real data of its own is never overwritten. */
+function adoptEnrolledRecord(){
+  if(!accountMember||!currentUser)return;
+  const idn=qrIdentity();if(!idn.enrolled)return;
+  const rec=S.members.find(x=>x.id===idn.i);
+  if(rec&&accountSeeded){
+    accountMember.program=cloneJSON(rec.program);
+    accountMember.weights=cloneJSON(rec.weights);
+    accountMember.bookings=bookingsFromClasses(rec.name);
+    accountProgramAt=now();lastProgramJSON=JSON.stringify(accountMember.program);
+  }
+  adoptOwnerProgramQueue();
+  markAccountDirty();
+}
+/* Keep the owner's local member record showing the member's latest
+   logs, so the panel's progress view matches the account. */
+function mirrorToEnrolledRecord(){
+  if(!accountMember)return;
+  const idn=qrIdentity();if(!idn.enrolled)return;
+  const rec=S.members.find(x=>x.id===idn.i);if(!rec)return;
+  rec.program=cloneJSON(accountMember.program);
+  rec.weights=cloneJSON(accountMember.weights);
+  rec.bodyWeights=cloneJSON(accountMember.bodyWeights);
+  save();
+}
+function markAccountDirty(){
+  if(!currentUser||!accountMember)return;
+  accountDataAt=now();accountSeeded=false;
+  const pj=JSON.stringify(accountMember.program);
+  if(pj!==lastProgramJSON){accountProgramAt=accountDataAt;lastProgramJSON=pj}
+  writeAccountCache();
+  mirrorToEnrolledRecord();
+  setSyncState("saving");
+  scheduleAccountSync();
+}
+function scheduleAccountSync(delay){
+  if(!currentUser||!accountMember)return;
+  clearTimeout(accountSyncTimer);
+  accountSyncTimer=setTimeout(syncAccountData,delay==null?900:delay);
+}
+async function syncAccountData(){
+  if(!currentUser||!accountMember)return;
+  if(!sb){setSyncState("local");return}
+  if(accountSyncInFlight){accountSyncQueued=true;return}
+  accountSyncInFlight=true;setSyncState("saving");
+  const uid=currentUser.id,payload=encodeAccountData();
+  try{
+    const{data,error}=await sb.auth.updateUser({data:{[ACCOUNT_DATA_KEY]:payload}});
+    if(error)throw error;
+    if(data&&data.user&&currentUser&&currentUser.id===uid)currentUser=data.user;
+    if(accountMember&&accountMember.accountId===uid)setSyncState("saved");
+  }catch(e){
+    if(accountMember&&accountMember.accountId===uid)setSyncState("local");
+  }
+  accountSyncInFlight=false;
+  if(accountSyncQueued){accountSyncQueued=false;scheduleAccountSync(400)}
+}
+/* Another device may have saved newer data into the account while this
+   session sat open: pull it in before showing the member space. */
+async function refreshAccountData(){
+  if(!sb||!currentUser||!accountMember)return;
+  if(Date.now()-lastAccountRefresh<20000)return;
+  lastAccountRefresh=Date.now();
+  try{
+    const{data,error}=await sb.auth.getUser();
+    if(error||!data||!data.user||data.user.id!==currentUser.id)return;
+    currentUser=data.user;
+    const remote=decodeAccountData((data.user.user_metadata||{})[ACCOUNT_DATA_KEY]);
+    if(remote&&remote.updatedAt>accountDataAt){
+      applyAccountPayload(remote,currentUser.id);
+      writeAccountCache();adoptOwnerProgramQueue();setSyncState("saved");
+      if(document.querySelector("#view-member.on"))renderMember();
+      else if(document.querySelector("#view-home.on"))renderHome();
+    }else if(remote&&remote.updatedAt<accountDataAt){
+      scheduleAccountSync(400);
+    }
+  }catch(e){}
+}
+function setSyncState(s){
+  accountSyncState=s;
+  const chip=$("syncChip");if(!chip)return;
+  chip.className="chip "+s;
+  chip.textContent=s==="saving"?"كنسجلو المعلومات في حسابك…"
+    :s==="local"?"مسجلة في هاد الجهاز — غادي تتزامن مع حسابك ملي ترجع الإنترنت"
+    :"المعلومات مسجلة في حسابك ✓";
+}
+addEventListener("online",()=>scheduleAccountSync(300));
+document.addEventListener("visibilitychange",()=>{
+  if(document.hidden&&(accountSyncState==="saving"||accountSyncState==="local"))scheduleAccountSync(0);
+});
 
 /* ================= navigation ================= */
 const VIEWS=[["home","الرئيسية","★"],["member","فضاء العضو","★"],["door","الباب","★"],["owner","صاحب الصالة","★"],["ironverse","IRONVERSE","★"]];
@@ -816,7 +1054,7 @@ function go(v){
   document.querySelectorAll(".view").forEach(el=>el.classList.toggle("on",el.id==="view-"+v));
   document.querySelectorAll("[data-v]").forEach(b=>b.classList.toggle("on",b.dataset.v===v));
   window.scrollTo({top:0,behavior:reduced?"auto":"smooth"});vibrate(10);
-  if(v==="member")renderMember();if(v==="door")renderDoor();if(v==="owner")renderOwner();if(v==="home")renderHome();
+  if(v==="member"){renderMember();refreshAccountData()}if(v==="door")renderDoor();if(v==="owner")renderOwner();if(v==="home")renderHome();
   if(typeof ironOnView==="function")ironOnView(v);
   observeReveals();
 }
@@ -840,7 +1078,7 @@ const nextClassText=c=>{const d=nextClassDate(c);return d?("الحصة الجا�
 const spotsText=c=>{const left=Math.max(0,c.cap-c.booked.length);return left===0?"ما بقات حتى بلاصة":left===1?"باقية بلاصة وحدة من "+c.cap:left===2?"باقيين جوج بلايص من "+c.cap:"باقيين "+left+" بلايص من "+c.cap};
 function bookFromHome(id){
   const c=S.classes.find(x=>x.id===id);if(!c)return;
-  if(hasAccess()){go("member");if(!c.booked.includes(me().name))setTimeout(()=>bookClass(id),60);return}
+  if(hasAccess()){go("member");if(!isBooked(c))setTimeout(()=>bookClass(id),60);return}
   pendingBooking=id;intendedView="member";
   openAuth("login");
   authMsg("سجل الدخول بحسابك، وغادي تتحجز ليك بلاصتك في "+c.name+" ("+nextClassText(c)+").","info");
@@ -848,11 +1086,11 @@ function bookFromHome(id){
 /* ================= home ================= */
 $("mq").innerHTML=["STAR FITNESS TWO ★","ELEVATE","BOXING","كونكيدو","CALISTHENICS","NO CARD — JUST QR","عين تاوجدات"].map(t=>`<span>${t}</span>`).join("");
 const SPACES=[
- {img:"assets/images/photo-11.jpg",tag:"الماكينات",h:"الماكينات والأوزان",p:"بلاصة الحديد والماكينات للتمرين ديالك"},
- {img:"assets/images/photo-12.webp",tag:"Boxing",h:"حصص الملاكمة",p:"الصغار والكبار — الثلاثاء، الخميس والسبت، من 19:30 حتى 22:00"},
- {img:"assets/images/photo-13.jpg",tag:"كونكيدو",h:"حصص الكونكيدو",p:"الصغار والكبار — الاثنين، الأربعاء والجمعة، من 19:00 حتى 21:00"},
- {img:"assets/images/photo-14.jpg",tag:"Calisthenics",h:"فضاء الكاليستينيكس",p:"Pull-ups و Dips وتمرين كامل للجسم"}];
-$("spaces").innerHTML=SPACES.map(s=>`<article class="space" style="background-image:url('${s.img}')"><img src="${s.img}" alt="${s.h}" loading="eager" decoding="async" onerror="this.onerror=null;this.src=\'assets/images/photo-15.jpg\'"><div class="cap"><span class="chip red">${s.tag}</span><h3>${s.h}</h3><p>${s.p}</p></div></article>`).join("");
+ {img:"assets/images/photo-15.jpg",tag:"الماكينات",h:"الماكينات والأوزان",p:"بلاصة الحديد والماكينات للتمرين ديالك"},
+ {img:"assets/images/photo-16.webp",tag:"Boxing",h:"حصص الملاكمة",p:"الصغار والكبار — الثلاثاء، الخميس والسبت، من 19:30 حتى 22:00"},
+ {img:"assets/images/photo-17.jpg",tag:"كونكيدو",h:"حصص الكونكيدو",p:"الصغار والكبار — الاثنين، الأربعاء والجمعة، من 19:00 حتى 21:00"},
+ {img:"assets/images/photo-18.jpg",tag:"Calisthenics",h:"فضاء الكاليستينيكس",p:"Pull-ups و Dips وتمرين كامل للجسم"}];
+$("spaces").innerHTML=SPACES.map(s=>`<article class="space" style="background-image:url('${s.img}')"><img src="${s.img}" alt="${s.h}" loading="eager" decoding="async" onerror="this.onerror=null;this.src=\'assets/images/photo-19.jpg\'"><div class="cap"><span class="chip red">${s.tag}</span><h3>${s.h}</h3><p>${s.p}</p></div></article>`).join("");
 document.querySelectorAll(".space").forEach(card=>{
   card.addEventListener("pointermove",e=>{if(reduced)return;const r=card.getBoundingClientRect();
     card.style.transform=`perspective(900px) rotateY(${((e.clientX-r.left)/r.width-.5)*-7}deg) rotateX(${((e.clientY-r.top)/r.height-.5)*7}deg)`});
@@ -873,15 +1111,15 @@ function renderHome(){
   document.querySelectorAll("[data-count]").forEach(el=>countUp(el,+el.dataset.count,""));
   const monthly=(S.prices.find(p=>p.hot)||S.prices[0]||{amount:250}).amount;
   $("priceCards").innerHTML=S.prices.map((p,i)=>{
-    const is3=p.per.includes("3"),saving=is3?monthly*3-p.amount:0,img=["assets/images/photo-16.jpg","assets/images/photo-17.jpg","assets/images/photo-18.jpg"][i%3];
+    const is3=p.per.includes("3"),saving=is3?monthly*3-p.amount:0,img=["assets/images/photo-20.jpg","assets/images/photo-21.jpg","assets/images/photo-22.jpg"][i%3];
     return `<div class="price reveal in ${p.hot?"hot":""}">${p.hot?'<span class="badge-hot">ثمن تجريبي ★</span>':""}
     <h3 style="margin:0 0 10px">${esc(p.name)}</h3>
     <div class="amt-row"><span class="amt num">${p.amount}</span><b>درهم</b><span style="color:var(--mut)">${esc(p.per.replace("/ شهر","في الشهر").replace("/ 3 شهور","ديال 3 شهور"))}</span></div>
     ${is3?`<p class="cash-note" style="margin:10px 0 0">يعني ${Math.round(p.amount/3)} درهم في الشهر بالثمن التجريبي.</p>`:""}
     <ul>${p.feats.map(f=>`<li>${esc(f)}</li>`).join("")}</ul>
-    <img class="plan-img" src="${img}" alt="${esc(p.name)}" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='assets/images/photo-19.jpg'"></div>`}).join("");
+    <img class="plan-img" src="${img}" alt="${esc(p.name)}" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='assets/images/photo-23.jpg'"></div>`}).join("");
   $("homeClasses").innerHTML=S.classes.map(c=>{
-    const left=Math.max(0,c.cap-c.booked.length),mine=hasAccess()&&c.booked.includes(me().name);
+    const left=Math.max(0,c.cap-c.booked.length),mine=hasAccess()&&isBooked(c);
     return `<div class="row-item"><div class="avatar"><span class="glove" aria-hidden="true">★</span></div>
     <div class="grow"><b>${esc(c.name)}</b><span>${esc(c.day)}<br>${esc(nextClassText(c))}${c.end?" — حتى "+esc(c.end):""}</span></div>
     ${mine?'<span class="chip green">محجوزة ليك ✓</span>':left?`<button class="btn sm" onclick="bookFromHome('${c.id}')">احجز بلاصتي</button>`:'<span class="chip red">عمرات</span>'}
@@ -1004,6 +1242,7 @@ function enrollQr(){
     toast("هاد كود الربط ما صحيحش — تأكد منو وعاود");vibrate([70,50,70]);return;
   }
   try{localStorage.setItem(QR_IDENTITY_KEY,JSON.stringify({i:idn.i,n:idn.n,s:idn.s,a:currentUser.id,enrolled:true}))}catch(e){}
+  adoptEnrolledRecord();
   curWindow=-1;renderMember();vibrate([40,50,90]);
   toast("تربط هاد التلفون بعضوية "+idn.n+" — QR ديالك ولى يتسكاني في الباب ✓");
 }
@@ -1185,8 +1424,10 @@ function renderMember(){
   $("memberName").textContent=(idn.enrolled?idn.n:(authName()||"العضو")).split(" ")[0];
   $("memberAccount").innerHTML=currentUser
     ?`<span class="chip green">الحساب: <bdi dir="ltr">${esc(currentUser.email)}</bdi> · الإيميل مؤكد ✓</span>
+      <span class="chip saved" id="syncChip">المعلومات مسجلة في حسابك ✓</span>
       <button type="button" class="change-pass-btn" onclick="openChangePassword()">بدل كلمة السر</button>`
     :"";
+  if(currentUser)setSyncState(accountSyncState||"saved");
   $("daysLeft").textContent=rec?Math.max(0,d):"—";
   const daysLabel=$("daysLabel");
   if(daysLabel)daysLabel.textContent=rec?"نهار باقي":idn.enrolled?"QR مربوط ✓":"ما مربوطش";
@@ -1206,8 +1447,9 @@ function renderMember(){
   renderQrEnroll();
   renderMyProgram();
   renderWeights();
+  renderBodyWeights();
   $("bookClasses").innerHTML=S.classes.map(c=>{
-    const booked=c.booked.includes(m.name),full=c.booked.length>=c.cap;
+    const booked=isBooked(c),full=c.booked.length>=c.cap&&!booked;
     return `<div class="row-item"><div class="avatar"><span class="glove" aria-hidden="true">★</span></div>
       <div class="grow"><b>${esc(c.name)}</b><span>${esc(c.day)}<br>${esc(nextClassText(c))}${c.end?" — حتى "+esc(c.end):""}</span></div>
       ${booked?`<button class="btn sm green" onclick="bookClass('${c.id}')">محجوزة ✓ — إلغاء</button>`
@@ -1215,7 +1457,68 @@ function renderMember(){
               :`<button class="btn sm" onclick="bookClass('${c.id}')">احجز بلاصتي</button>`}</div>`}).join("");
   $("memberTips").innerHTML=S.tips.map(t=>`<div class="tip"><b>${esc(t.title)}</b> — ${esc(t.body)}</div>`).join("");
 }
-function setWeightExercise(name){weightEx=name;renderWeights();vibrate(10)}
+function setWeightExercise(name){
+  weightEx=name;renderWeights();vibrate(10);
+  try{writeAccountCache();scheduleAccountSync(1200)}catch(e){}
+}
+/* One movable progress chart for both logs. Every point carries its
+   own number (150kg) and its date, points keep a fixed spacing however
+   many records pile up over months, and the chart pans sideways —
+   drag it, scroll it, or use the arrows. It opens on the latest point. */
+const fmtKg=kg=>String(Math.round(kg*10)/10).replace(/\.0$/,"");
+const fmtShortD=t=>{const d=new Date(t);
+  return String(d.getDate()).padStart(2,"0")+"/"+String(d.getMonth()+1).padStart(2,"0")+"/"+String(d.getFullYear()).slice(2)};
+function progressChartHTML(points,label){
+  const SLOT=78,PAD=46,H=198,TOP=36,BOT=44;
+  const W=Math.max(340,PAD*2+Math.max(0,points.length-1)*SLOT);
+  const kgs=points.map(p=>p.kg);
+  let max=Math.max(...kgs),min=Math.min(...kgs);
+  const span=Math.max(5,max-min);max+=span*.2+1;min-=span*.2+1;
+  const X=i=>points.length===1?W/2:PAD+i*SLOT;
+  const Y=kg=>TOP+(max-kg)/(max-min)*(H-TOP-BOT);
+  const pts=points.map((p,i)=>X(i)+","+Y(p.kg)).join(" ");
+  const base=H-BOT;
+  return `<div class="chart-wrap">
+    <div class="chart-scroll" tabindex="0" role="img" aria-label="${esc(label)} — اسحب الرسم يميناً ويساراً باش تشوف التسجيلات كاملين">
+    <svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" style="direction:ltr" aria-hidden="true">
+    ${[0.25,0.55,0.85].map(f=>`<line x1="14" x2="${W-14}" y1="${TOP+f*(H-TOP-BOT)}" y2="${TOP+f*(H-TOP-BOT)}" stroke="rgba(255,255,255,.07)" stroke-width="1"/>`).join("")}
+    <line x1="14" x2="${W-14}" y1="${base}" y2="${base}" stroke="rgba(255,255,255,.22)" stroke-width="1.5"/>
+    ${points.length>1?`<polygon points="${X(0)},${base} ${pts} ${X(points.length-1)},${base}" fill="rgba(240,200,0,.15)"/>
+    <polyline points="${pts}" fill="none" stroke="#ffd91a" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>`:""}
+    ${points.map((p,i)=>{
+      const x=X(i),y=Y(p.kg),above=y>58,lastP=i===points.length-1;
+      return `<line x1="${x}" x2="${x}" y1="${y+8}" y2="${base}" stroke="rgba(255,255,255,.13)" stroke-dasharray="3 4"/>
+      <circle cx="${x}" cy="${y}" r="${lastP?6.5:5}" fill="${lastP?"#ffd91a":"#fff"}" stroke="#f0c800" stroke-width="3"><title>${fmtKg(p.kg)}kg — ${fmtD(p.date)}</title></circle>
+      <text class="chart-point-label" x="${x}" y="${above?y-15:y+27}" fill="${lastP?"#ffd91a":"#fff"}" font-weight="900" font-size="16" text-anchor="middle">${fmtKg(p.kg)}kg</text>
+      <text x="${x}" y="${H-15}" fill="#a7a7b0" font-weight="800" font-size="11.5" text-anchor="middle">${fmtShortD(p.date)}</text>`;
+    }).join("")}
+    </svg></div>
+    <div class="chart-nav">
+      <button type="button" onclick="scrollChart(this,-1)" aria-label="رجع للتسجيلات القدام">‹</button>
+      <span><span class="num">${points.length}</span> تسجيلات · اسحب الرسم يميناً ويساراً باش تتحرك بيناتهم</span>
+      <button type="button" onclick="scrollChart(this,1)" aria-label="تقدم للتسجيلات الجداد">›</button>
+    </div></div>`;
+}
+function bindChartScroll(root){
+  if(!root)return;
+  root.querySelectorAll(".chart-scroll").forEach(sc=>{
+    requestAnimationFrame(()=>{sc.scrollLeft=sc.scrollWidth});
+    let down=false,startX=0,startL=0;
+    sc.addEventListener("pointerdown",e=>{
+      if(e.pointerType==="touch")return; /* touch scrolls natively */
+      down=true;startX=e.clientX;startL=sc.scrollLeft;
+      try{sc.setPointerCapture(e.pointerId)}catch(err){}
+    });
+    sc.addEventListener("pointermove",e=>{if(down)sc.scrollLeft=startL-(e.clientX-startX)});
+    ["pointerup","pointercancel"].forEach(ev=>sc.addEventListener(ev,()=>{down=false}));
+  });
+}
+function scrollChart(btn,dir){
+  const wrap=btn.closest(".chart-wrap"),sc=wrap&&wrap.querySelector(".chart-scroll");
+  if(!sc)return;
+  sc.scrollBy({left:dir*Math.max(220,sc.clientWidth*.8),behavior:reduced?"auto":"smooth"});
+  vibrate(10);
+}
 function renderWeights(){
   const m=me(),names=exerciseNames(m);
   if(!names.includes(weightEx))weightEx=names[0]||"Bench Press";
@@ -1226,46 +1529,67 @@ function renderWeights(){
     $("weightHistory").innerHTML="";return;
   }
   const best=Math.max(...w.map(p=>p.kg)),first=w[0].kg,last=w[w.length-1].kg,diff=last-first;
-  const max=best+5,min=Math.min(...w.map(p=>p.kg))-5,W=560,H=170,P=44;
-  const X=i=>w.length===1?W/2:P+i*(W-2*P)/(w.length-1),Y=kg=>H-P-(kg-min)/Math.max(1,(max-min))*(H-2*P);
-  const pts=w.map((p,i)=>`${X(i)},${Y(p.kg)}`).join(" ");
-  $("weightChart").innerHTML=`<svg viewBox="0 0 ${W} ${H}" style="width:100%;direction:ltr" role="img" aria-label="رسم تطور وزن ${esc(weightEx)}">
-    ${w.length>1?`<polygon points="${P},${H-P} ${pts} ${X(w.length-1)},${H-P}" fill="rgba(240,200,0,.16)"/>
-    <polyline points="${pts}" fill="none" stroke="#ffd91a" stroke-width="3.5" stroke-linecap="round"/>`:""}
-    ${w.map((p,i)=>`<circle cx="${X(i)}" cy="${Y(p.kg)}" r="5" fill="#fff" stroke="#f0c800" stroke-width="3"><title>${p.kg} kg — ${fmtD(p.date)}</title></circle>`).join("")}
-    <text x="${Math.min(W-8,X(w.length-1)+8)}" y="${Math.max(20,Y(last)-14)}" fill="#fff" font-weight="900" font-size="19" text-anchor="end">${last} kg</text></svg>
+  $("weightChart").innerHTML=progressChartHTML(w,"رسم تطور وزن "+weightEx)+`
     <div class="w-stats">
-      <div class="w-stat"><b class="num">${first} kg</b><span>أول وزن</span></div>
-      <div class="w-stat"><b class="num">${last} kg</b><span>آخر وزن</span></div>
-      <div class="w-stat"><b class="num" style="color:#ffe27a">${best} kg</b><span>أحسن وزن ★</span></div>
+      <div class="w-stat"><b class="num">${fmtKg(first)} kg</b><span>أول وزن</span></div>
+      <div class="w-stat"><b class="num">${fmtKg(last)} kg</b><span>آخر وزن</span></div>
+      <div class="w-stat"><b class="num" style="color:#ffe27a">${fmtKg(best)} kg</b><span>أحسن وزن ★</span></div>
     </div>
     <p style="color:var(--mut);margin:4px 0 0">${diff>0?`زدتي <b class="num" style="color:#5eeaa0">+${diff.toFixed(1)} kg</b> ديال القوة في <bdi>${esc(weightEx)}</bdi> من أول تسجيل ★`:diff<0?`نقصتي <b class="num">${diff.toFixed(1)} kg</b> على أول تسجيل — راجع النوم والأكل والبرنامج.`:`نفس الوزن ديال أول تسجيل — زيد شوية في الحصة الجاية.`}</p>`;
+  bindChartScroll($("weightChart"));
   $("weightHistory").innerHTML=`<h4 style="margin:16px 0 10px">تاريخ الأوزان — <bdi>${esc(weightEx)}</bdi></h4>`+
     w.slice().reverse().slice(0,8).map(p=>{
       const idx=m.weights.indexOf(p);
-      return `<div class="row-item"><div class="grow"><b class="num">${p.kg} kg</b><span><span class="num">${fmtD(p.date)}</span> · <span class="num">${fmtT(p.date)}</span></span></div>
+      return `<div class="row-item"><div class="grow"><b class="num">${fmtKg(p.kg)} kg</b><span><span class="num">${fmtD(p.date)}</span> · <span class="num">${fmtT(p.date)}</span></span></div>
         ${p.kg===best?'<span class="chip amber">الأحسن ★</span>':""}
         <button class="del" onclick="delWeight(${idx})" aria-label="حذف هاد التسجيل">✕</button></div>`;
-    }).join("");
+    }).join("")+
+    (w.length>8?`<p style="color:var(--mut);font-size:13px;margin:8px 0 0">كيبانو آخر <span class="num">8</span> تسجيلات هنا، والتسجيلات كاملين (<span class="num">${w.length}</span>) كاينين في الرسم — اسحبو باش ترجع للقدام.</p>`:"");
 }
-function delWeight(idx){me().weights.splice(idx,1);save();renderMember();vibrate(20);toast("تحذف تسجيل الوزن")}
+function renderBodyWeights(){
+  const m=me();
+  if(!Array.isArray(m.bodyWeights))m.bodyWeights=[];
+  const w=m.bodyWeights.slice().sort((a,b)=>a.date-b.date);
+  if(!w.length){
+    $("bodyWeightChart").innerHTML=`<div class="rest-box"><b>ما كاين حتى وزن جسم مسجل</b>سجل وزن جسمك اليوم من تحت، وكل مرة عاود سجلو غادي يبان التطور ديالك هنا بالتاريخ.</div>`;
+    $("bodyWeightHistory").innerHTML="";return;
+  }
+  const first=w[0].kg,last=w[w.length-1].kg,diff=last-first;
+  $("bodyWeightChart").innerHTML=progressChartHTML(w,"رسم تطور وزن الجسم")+`
+    <div class="w-stats">
+      <div class="w-stat"><b class="num">${fmtKg(first)} kg</b><span>أول تسجيل</span></div>
+      <div class="w-stat"><b class="num">${fmtKg(last)} kg</b><span>وزنك دابا</span></div>
+      <div class="w-stat"><b class="num" style="color:#ffe27a">${diff>0?"+":""}${diff.toFixed(1)} kg</b><span>التبديل من الأول</span></div>
+    </div>
+    <p style="color:var(--mut);margin:4px 0 0">${diff>0?`زدتي <b class="num">+${diff.toFixed(1)} kg</b> من أول تسجيل في <span class="num">${fmtD(w[0].date)}</span>.`:diff<0?`نقصتي <b class="num">${Math.abs(diff).toFixed(1)} kg</b> من أول تسجيل في <span class="num">${fmtD(w[0].date)}</span>.`:`نفس الوزن ديال أول تسجيل في <span class="num">${fmtD(w[0].date)}</span> — الوزن ثابت.`}</p>`;
+  bindChartScroll($("bodyWeightChart"));
+  $("bodyWeightHistory").innerHTML=`<h4 style="margin:16px 0 10px">تاريخ وزن الجسم</h4>`+
+    w.slice().reverse().slice(0,8).map(p=>{
+      const idx=m.bodyWeights.indexOf(p);
+      return `<div class="row-item"><div class="grow"><b class="num">${fmtKg(p.kg)} kg</b><span><span class="num">${fmtD(p.date)}</span> · <span class="num">${fmtT(p.date)}</span></span></div>
+        <button class="del" onclick="delBodyWeight(${idx})" aria-label="حذف هاد التسجيل">✕</button></div>`;
+    }).join("")+
+    (w.length>8?`<p style="color:var(--mut);font-size:13px;margin:8px 0 0">كيبانو آخر <span class="num">8</span> تسجيلات هنا، والتسجيلات كاملين (<span class="num">${w.length}</span>) كاينين في الرسم — اسحبو باش ترجع للقدام.</p>`:"");
+}
+function delWeight(idx){me().weights.splice(idx,1);saveMemberData();renderMember();vibrate(20);toast("تحذف تسجيل الوزن")}
+function delBodyWeight(idx){me().bodyWeights.splice(idx,1);saveMemberData();renderMember();vibrate(20);toast("تحذف تسجيل وزن الجسم")}
 function quickLogWeight(i){
   if(!markState(memberDay).allowed){toast(markLockMsg(memberDay));vibrate(25);renderMyProgram();return}
   const e=dayEx(me(),memberDay)[i],input=$("qw-"+i),kg=parseFloat(input.value);
   if(!e||!(kg>0)){toast("دخل الوزن بالكيلو أولاً");input.focus();return}
   logWeight(me(),e.name,kg);e.done=true;weightEx=e.name;
-  save();renderMember();vibrate([30,40,60]);
-  toast("تسجل "+kg+" kg في "+e.name+" ★");
+  saveMemberData();renderMember();vibrate([30,40,60]);
+  toast("تسجل "+kg+" kg في "+e.name+" — تسجل في حسابك ★");
 }
 function applyMyTemplate(i){
   const k=TEMPLATE_KEYS[i];
-  me().program=WEEK_TEMPLATES[k]();save();renderMember();vibrate([25,40,25]);
-  toast("تطبق برنامج "+k+" على الأسبوع ديالك ✓");
+  me().program=WEEK_TEMPLATES[k]();saveMemberData();renderMember();vibrate([25,40,25]);
+  toast("تطبق برنامج "+k+" على الأسبوع ديالك — تسجل في حسابك ✓");
 }
 function toggleEx(i){
   const list=dayEx(me(),memberDay),e=list[i];if(!e)return;
   if(!markState(memberDay).allowed){toast(markLockMsg(memberDay));vibrate(25);renderMyProgram();return}
-  e.done=!e.done;save();renderMyProgram();vibrate(e.done?[30,40,60]:15);
+  e.done=!e.done;saveMemberData();renderMyProgram();vibrate(e.done?[30,40,60]:15);
   if(list.length&&list.every(x=>x.done)){burst(innerWidth/2,innerHeight/2);toast("ساليتي تمارين "+dayOf(memberDay).ar+" كاملين — برافو! ★")}
 }
 /* Crossing midnight or the 04:00 deadline with the page open locks/unlocks
@@ -1276,20 +1600,34 @@ setInterval(()=>{
   if(markSig&&sig!==markSig&&$("myProgram"))renderMyProgram();
   markSig=sig;
 },20000);
-function delEx(i){dayEx(me(),memberDay).splice(i,1);save();renderMember();toast("تحذف التمرين من "+dayOf(memberDay).ar)}
+function delEx(i){dayEx(me(),memberDay).splice(i,1);saveMemberData();renderMember();toast("تحذف التمرين من "+dayOf(memberDay).ar)}
 $("addExForm").addEventListener("submit",e=>{e.preventDefault();
   dayEx(me(),memberDay).push(EX($("exName").value.trim(),+$("exSets").value,+$("exReps").value));
-  $("exName").value="";save();renderMember();vibrate(25);
-  toast("تزاد التمرين في "+dayOf(memberDay).en+" — "+dayOf(memberDay).ar+" ✓")});
+  $("exName").value="";saveMemberData();renderMember();vibrate(25);
+  toast("تزاد التمرين في "+dayOf(memberDay).en+" — "+dayOf(memberDay).ar+" وتسجل في حسابك ✓")});
 $("addWeightForm").addEventListener("submit",e=>{e.preventDefault();
   const kg=parseFloat($("wKg").value);if(!(kg>0))return;
-  logWeight(me(),weightEx,kg);$("wKg").value="";save();renderMember();vibrate([30,40,60]);
-  toast("تسجل "+kg+" kg في "+weightEx+" — كمل هكذا ★")});
+  logWeight(me(),weightEx,kg);$("wKg").value="";saveMemberData();renderMember();vibrate([30,40,60]);
+  toast("تسجل "+kg+" kg في "+weightEx+" — تسجل في حسابك، كمل هكذا ★")});
+$("addBodyWeightForm").addEventListener("submit",e=>{e.preventDefault();
+  const kg=parseFloat($("bwKg").value);
+  if(!(kg>=25&&kg<=350)){toast("دخل وزن جسمك بالكيلو، مثال: 72.5");$("bwKg").focus();return}
+  const m=me();if(!Array.isArray(m.bodyWeights))m.bodyWeights=[];
+  m.bodyWeights.push({kg,date:now()});
+  $("bwKg").value="";saveMemberData();renderMember();vibrate([30,40,60]);
+  toast("تسجل وزن جسمك "+fmtKg(kg)+" kg اليوم — تسجل في حسابك ★")});
 function bookClass(id){
   const c=S.classes.find(x=>x.id===id),m=me(),i=c.booked.indexOf(m.name);
-  if(i>=0){c.booked.splice(i,1);toast("تلغى الحجز ديال "+c.name);vibrate(20)}
-  else{c.booked.push(m.name);toast("تحجزات بلاصتك في "+c.name+" B");vibrate([40,50,40,50,90]);burst(innerWidth/2,innerHeight*.6)}
-  save();renderMember();
+  if(isBooked(c)){
+    if(i>=0)c.booked.splice(i,1);
+    if(accountMember)accountMember.bookings=accountMember.bookings.filter(x=>x!==id);
+    toast("تلغى الحجز ديال "+c.name);vibrate(20);
+  }else{
+    if(i<0)c.booked.push(m.name);
+    if(accountMember&&!accountMember.bookings.includes(id))accountMember.bookings.push(id);
+    toast("تحجزات بلاصتك في "+c.name+" — تسجلت في حسابك ★");vibrate([40,50,40,50,90]);burst(innerWidth/2,innerHeight*.6);
+  }
+  saveMemberData();renderMember();
 }
 /* No member-side renewal: expiry/frozen/plan change only in the owner
    panel, after the owner confirms cash payment in the gym. */
@@ -1960,7 +2298,7 @@ function renderOwnerPrograms(B){if(!ownerOnly())return;
 }
 function ownerApplyTemplate(i){if(!ownerOnly())return;
   const m=ownerProgMember(),k=TEMPLATE_KEYS[i];
-  m.program=WEEK_TEMPLATES[k]();save();renderOwner();vibrate([30,40,60]);
+  m.program=WEEK_TEMPLATES[k]();save();queueOwnerProgram(m);renderOwner();vibrate([30,40,60]);
   toast("تطبق برنامج "+k+" على "+m.name+" بوحدو ✓");
 }
 function ownerSaveEx(i){if(!ownerOnly())return;
@@ -1970,16 +2308,16 @@ function ownerSaveEx(i){if(!ownerOnly())return;
   e.sets=Math.max(1,+$("oe-sets-"+i).value||e.sets);
   e.reps=Math.max(1,+$("oe-reps-"+i).value||e.reps);
   e.kg=Math.max(0,parseFloat($("oe-kg-"+i).value)||0);
-  save();renderOwner();vibrate([30,40,60]);
+  save();queueOwnerProgram(m);renderOwner();vibrate([30,40,60]);
   toast("تبدل "+e.name+" عند "+m.name+" — غادي يبان ليه في البرنامج ديالو ✓");
 }
 function ownerDelEx(i){if(!ownerOnly())return;
   const m=ownerProgMember(),e=dayEx(m,ownerDay)[i];
-  dayEx(m,ownerDay).splice(i,1);save();renderOwner();vibrate(25);
+  dayEx(m,ownerDay).splice(i,1);save();queueOwnerProgram(m);renderOwner();vibrate(25);
   toast("تحذف "+(e?e.name:"التمرين")+" من برنامج "+m.name);
 }
 function ownerClearDay(){if(!ownerOnly())return;
-  const m=ownerProgMember();m.program[ownerDay]=[];save();renderOwner();vibrate(25);
+  const m=ownerProgMember();m.program[ownerDay]=[];save();queueOwnerProgram(m);renderOwner();vibrate(25);
   toast(dayOf(ownerDay).ar+" ولا نهار راحة عند "+m.name);
 }
 function ownerAddEx(ev){
@@ -1987,7 +2325,7 @@ function ownerAddEx(ev){
   const m=ownerProgMember();
   const name=$("oeNewName").value.trim();if(!name)return false;
   dayEx(m,ownerDay).push(EX(name,+$("oeNewSets").value,+$("oeNewReps").value,parseFloat($("oeNewKg").value)||0));
-  save();renderOwner();vibrate([30,40,60]);
+  save();queueOwnerProgram(m);renderOwner();vibrate([30,40,60]);
   toast("تزاد "+name+" في "+dayOf(ownerDay).en+" عند "+m.name+" بوحدو ✓");
   return false;
 }
@@ -2055,7 +2393,7 @@ function memberForm(id){if(!ownerOnly())return;
     else{
       const nm={id:genMemberId(),name:$("fName").value.trim(),phone:$("fPhone").value.trim(),
         plan:$("fPlan").value,expiry:now()+ (+$("fDays").value)*DAY,frozen:false,joined:now(),qrSecret:genUniqueQrSecret(),
-        program:WEEK_TEMPLATES[TEMPLATE_KEYS[0]](),weights:[]};
+        program:WEEK_TEMPLATES[TEMPLATE_KEYS[0]](),weights:[],bodyWeights:[]};
       S.members.unshift(nm);
       const price=S.prices.find(p=>p.name===nm.plan);
       S.payments.unshift({id:"p"+now(),member:nm.name,amount:price?price.amount:250,date:now(),method:"كاش"});
@@ -2897,7 +3235,7 @@ function init3D(){
     }
     [0.06,2.75,4.6,H].forEach(function(y){box(gFacade,24.2,.15,.2,M.framePlain,0,y,glassZ)});
     /* printed photos on the glass: people training */
-    var prints=[["assets/images/photo-20.jpg",-9],["assets/images/photo-21.jpg",-3],["assets/images/photo-22.jpg",3],["assets/images/photo-23.jpg",9]];
+    var prints=[["assets/images/photo-24.jpg",-9],["assets/images/photo-25.jpg",-3],["assets/images/photo-26.jpg",3],["assets/images/photo-27.jpg",9]];
     prints.forEach(function(pr){
       var mat=new THREE.MeshStandardMaterial({map:photoTex(pr[0]),roughness:.55,metalness:.02,transparent:true,opacity:.94,side:THREE.DoubleSide});
       plane(gFacade,2.86,2.62,mat,pr[1],1.38,glassZ-.04,Math.PI);
@@ -3210,7 +3548,7 @@ function init3D(){
     });
     signPlane(gGround,4.6,.8,signTex("WARM-UP · التسخين","#0c0c0e","#f0c800"),11.96,4.35,4.2,-Math.PI/2);
     /* motivational poster west wall */
-    var poster=new THREE.MeshStandardMaterial({map:photoTex("assets/images/photo-24.jpg"),roughness:.6});
+    var poster=new THREE.MeshStandardMaterial({map:photoTex("assets/images/photo-28.jpg"),roughness:.6});
     plane(gGround,3.1,2.05,poster,-11.97,2.5,-2.6,Math.PI/2);
     box(gGround,.06,2.17,3.22,M.gold,-12.0,2.5,-2.6);
   })();
@@ -3344,7 +3682,7 @@ function init3D(){
     }
     signPlane(gBox,5.2,.85,signTex("قاعة البوكس · BOXING","#0c0c0e","#f0c800"),-18,3.75,-7.96,0);
     /* giant boxing mural on the east wall */
-    var mural=new THREE.MeshStandardMaterial({map:photoTex("assets/images/photo-25.jpg"),roughness:.55});
+    var mural=new THREE.MeshStandardMaterial({map:photoTex("assets/images/photo-29.jpg"),roughness:.55});
     plane(gBox,5.6,3.15,mural,-12.02,2.35,.2,-Math.PI/2);
     box(gBox,.07,3.3,5.75,M.gold,-11.98,2.35,.2);
     /* glove rack + benches + medicine balls + battle ropes */
@@ -3400,7 +3738,7 @@ function init3D(){
     var Y=-3.6;
     /* no mirrors in the iron area: giant murals of famous boxers and
        lifters cover the whole north wall instead */
-    var northMurals=[["assets/images/photo-26.webp",-8.8],["assets/images/photo-27.jpg",-2.95],["assets/images/photo-28.jpg",2.95],["assets/images/photo-29.jpg",8.8]];
+    var northMurals=[["assets/images/photo-30.webp",-8.8],["assets/images/photo-31.jpg",-2.95],["assets/images/photo-32.jpg",2.95],["assets/images/photo-33.jpg",8.8]];
     northMurals.forEach(function(mu){
       var mat=new THREE.MeshStandardMaterial({map:photoTex(mu[0]),roughness:.5});
       plane(gBase,5.7,2.5,mat,mu[1],Y+1.72,-7.97,0);
@@ -3411,7 +3749,7 @@ function init3D(){
     });
     signPlane(gBase,6.4,.8,signTex("الماكينات والأثقال · IRON","#0c0c0e","#f0c800"),-4,Y+3.05,-7.95,0);
     /* giant murals of famous boxers / lifters on the south wall */
-    var murals=[["assets/images/photo-30.jpg",-7.6],["assets/images/photo-31.jpg",0],["assets/images/photo-32.jpg",7.6]];
+    var murals=[["assets/images/photo-34.jpg",-7.6],["assets/images/photo-35.jpg",0],["assets/images/photo-36.jpg",7.6]];
     murals.forEach(function(mu){
       var mat=new THREE.MeshStandardMaterial({map:photoTex(mu[0]),roughness:.5});
       plane(gBase,7.2,2.9,mat,mu[1],Y+1.85,9.96,Math.PI);
@@ -3566,7 +3904,7 @@ function init3D(){
       box(gGround,.05,2.05,.06,M.yellowPaint,6.33,1.72,z-1.16);
       box(gGround,.05,2.05,.06,M.yellowPaint,6.33,1.72,z+1.16);
     });
-    [["assets/images/photo-33.jpg",7.9],["assets/images/photo-34.jpg",10.4]].forEach(function(pr){
+    [["assets/images/photo-37.jpg",7.9],["assets/images/photo-38.jpg",10.4]].forEach(function(pr){
       plane(gGround,2.2,1.45,new THREE.MeshStandardMaterial({map:photoTex(pr[0]),roughness:.55}),pr[1],1.62,-1.43,0);
       box(gGround,2.3,.07,.05,M.yellowPaint,pr[1],2.38,-1.44);
       box(gGround,2.3,.07,.05,M.yellowPaint,pr[1],.86,-1.44);
@@ -3586,7 +3924,7 @@ function init3D(){
     });
     box(gUpper,1.7,.95,.08,M.black,-6.1,Y+2.95,-1.12);
     plane(gUpper,1.56,.82,M.screen,-6.1,Y+2.95,-1.17,Math.PI);
-    [["assets/images/photo-35.jpg",-3.4],["assets/images/photo-36.jpg",-1.55]].forEach(function(pr){
+    [["assets/images/photo-39.jpg",-3.4],["assets/images/photo-40.jpg",-1.55]].forEach(function(pr){
       plane(gUpper,1.55,1.05,new THREE.MeshStandardMaterial({map:photoTex(pr[0]),roughness:.55}),pr[1],Y+.95,-7.95,0);
     });
     signPlane(gUpper,3.4,.62,signTex("حصص جماعية · GROUP FITNESS","#0c0c0e","#ffd91a"),-2.3,Y+2.9,-1.06,Math.PI);

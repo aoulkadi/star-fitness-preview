@@ -898,3 +898,25 @@ nav.top button[data-v="ironverse"].on,.bottom-nav button[data-v="ironverse"].on{
 .iron-note{color:#8a8a93;font-size:13.5px;line-height:1.9;text-align:center;margin:22px auto 0;max-width:760px}
 @media(prefers-reduced-motion:reduce){.iron-marker .pin::after,.iron-loading .star-spin{animation:none}}
 
+/* ===== IRONVERSE first-person walkthrough (real layout) ===== */
+.iron-stage{height:clamp(560px,80svh,880px)}
+@media(max-width:640px){.iron-stage{height:clamp(520px,74svh,680px)}}
+.iron-vignette{background:radial-gradient(115% 88% at 50% 46%,transparent 62%,rgba(0,0,0,.42))}
+.iron-zone-pill{position:absolute;z-index:5;top:64px;left:50%;transform:translateX(-50%);background:rgba(8,8,10,.78);border:1px solid rgba(240,200,0,.5);color:#fff;border-radius:999px;padding:8px 18px;font-weight:900;font-size:14px;backdrop-filter:blur(10px);white-space:nowrap;pointer-events:none;max-width:92%}
+.iron-zone-pill b{color:#ffe27a}
+.iron-cross{position:absolute;z-index:4;left:50%;top:50%;width:6px;height:6px;margin:-3px;border-radius:50%;background:rgba(255,255,255,.85);box-shadow:0 0 0 2px rgba(0,0,0,.35);pointer-events:none}
+#ironMinimap{position:absolute;z-index:5;top:64px;left:12px;width:118px;height:96px;border-radius:14px;border:1px solid rgba(255,255,255,.25);background:rgba(8,8,10,.72);backdrop-filter:blur(8px);pointer-events:none}
+@media(max-width:640px){#ironMinimap{width:88px;height:72px;top:112px}.iron-zone-pill{top:112px;font-size:12.5px;padding:7px 13px}}
+.iron-joy{position:absolute;z-index:6;left:16px;bottom:70px;width:118px;height:118px;border-radius:50%;border:1.5px solid rgba(255,255,255,.35);background:rgba(10,10,12,.45);backdrop-filter:blur(6px);touch-action:none;display:none}
+.iron-joy.on{display:block}
+.iron-joy .knob{position:absolute;left:50%;top:50%;width:52px;height:52px;margin:-26px;border-radius:50%;background:rgba(240,200,0,.92);box-shadow:0 8px 22px rgba(0,0,0,.5);display:grid;place-items:center;color:#111;font-weight:900;font-size:19px;pointer-events:none}
+.iron-joy .joy-lab{position:absolute;left:0;right:0;bottom:-24px;text-align:center;color:#e8e8ec;font-size:11.5px;font-weight:900;text-shadow:0 1px 8px #000}
+@media(max-width:640px){.iron-joy{width:104px;height:104px;bottom:76px;left:12px}}
+.iron-jump{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:0 0 14px}
+.iron-jump .lab{font-weight:900;color:#ffe27a}
+.iron-jump button{background:#16161a;border:1px solid var(--line);color:#fff;border-radius:999px;padding:10px 18px;font-weight:900;min-height:44px;transition:.2s}
+.iron-jump button:hover{border-color:var(--red);color:#ffe27a}
+.iron-jump button.on{background:var(--red);color:#111;border-color:var(--red)}
+.iron-marker .pin{width:13px;height:13px}
+.iron-marker.sel .pin{width:17px;height:17px}
+

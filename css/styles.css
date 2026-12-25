@@ -972,3 +972,55 @@ nav.top button[data-v="ironverse"].on,.bottom-nav button[data-v="ironverse"].on{
 @media(max-width:900px){.iron-title-row{flex-direction:column;align-items:stretch}.iron-lead{width:100%;max-width:100%}}
 @media(max-width:640px){.iron-title{font-size:13vw}}
 
+/* ===== ambient background from the logo: a very faint SF watermark
+   behind the text and info, with the same small yellow glow as the
+   header logo and the yellow boxes. Kept light so reading is untouched. ===== */
+main{position:relative;z-index:1}
+body::before,body::after{content:"";position:fixed;inset:-8vmax;z-index:0;pointer-events:none}
+body::before{
+  background:url("assets/images/photo-04.jpg") center 44%/min(82vmin,760px) auto no-repeat;
+  opacity:.07;filter:saturate(1.15) contrast(1.05) blur(.6px);
+  -webkit-mask-image:radial-gradient(closest-side,#000 34%,transparent 76%);
+  mask-image:radial-gradient(closest-side,#000 34%,transparent 76%);
+  -webkit-mask-size:min(82vmin,760px) min(82vmin,760px);mask-size:min(82vmin,760px) min(82vmin,760px);
+  -webkit-mask-position:center 44%;mask-position:center 44%;
+  -webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;
+  animation:logoBreath 9s ease-in-out infinite alternate;
+}
+body::after{
+  background:
+    radial-gradient(680px 460px at 92% -8%,rgba(240,200,0,.16),transparent 65%),
+    radial-gradient(560px 420px at -8% 104%,rgba(255,217,26,.11),transparent 66%),
+    repeating-linear-gradient(115deg,rgba(255,255,255,.016) 0 1px,transparent 1px 72px);
+  animation:glowDrift 14s ease-in-out infinite alternate;
+}
+@keyframes logoBreath{from{opacity:.058;transform:scale(1)}to{opacity:.085;transform:scale(1.025)}}
+@keyframes glowDrift{from{opacity:.75;transform:translate3d(0,0,0)}to{opacity:1;transform:translate3d(-1.2%,1%,0)}}
+/* white section: same logo, washed almost fully out under warm white */
+.light{background:
+  radial-gradient(560px 340px at 92% 0%,rgba(240,200,0,.16),transparent 65%),
+  radial-gradient(closest-side,rgba(255,255,255,.94),rgba(255,252,240,.995) 78%),
+  url("assets/images/photo-05.jpg") center/min(72vmin,620px) auto no-repeat,#fff}
+.step{border:1px solid rgba(0,0,0,.05);background-image:radial-gradient(340px 200px at 88% -12%,rgba(240,200,0,.14),transparent 62%)}
+/* info surfaces: a soft yellow sheen from the top corner, like light
+   falling from the logo — no change to layout or text contrast */
+.card,.panel,.kpi,.price:not(.hot),.row-item,.tip,.ex-item,.prog-member,.stat,.iron-how article,.iron-time,.sheet{
+  background-image:radial-gradient(420px 220px at 88% -10%,rgba(240,200,0,.075),transparent 62%),linear-gradient(180deg,rgba(255,255,255,.022),transparent 42%)}
+.iron-time{background-color:#101013}
+.qr-card{background-color:#101013;background-image:radial-gradient(420px 240px at 88% -10%,rgba(240,200,0,.12),transparent 62%),linear-gradient(165deg,#1b1b1f,#0c0c0e)}
+.auth-card{background-image:radial-gradient(420px 240px at 88% -10%,rgba(240,200,0,.1),transparent 62%)!important}
+#auth::before{background:radial-gradient(640px 440px at 90% -6%,rgba(240,200,0,.14),transparent 65%),linear-gradient(0deg,rgba(0,0,0,.97),rgba(0,0,0,.9) 55%,rgba(0,0,0,.82))!important}
+footer{background-image:radial-gradient(720px 360px at 50% -24%,rgba(240,200,0,.08),transparent 66%)}
+h2.sec em{text-shadow:0 0 26px rgba(240,200,0,.35)}
+.light h2.sec em{text-shadow:none}
+input:focus,select:focus,textarea:focus{box-shadow:0 0 0 4px rgba(240,200,0,.14)}
+@media(max-width:640px){
+  body::before{background-size:min(104vmin,520px) auto;-webkit-mask-size:min(104vmin,520px) min(104vmin,520px);mask-size:min(104vmin,520px) min(104vmin,520px)}
+  body::after{background:
+    radial-gradient(420px 320px at 96% -6%,rgba(240,200,0,.12),transparent 65%),
+    radial-gradient(380px 300px at -10% 104%,rgba(255,217,26,.08),transparent 66%),
+    repeating-linear-gradient(115deg,rgba(255,255,255,.014) 0 1px,transparent 1px 60px)}
+}
+@media(prefers-reduced-motion:reduce){body::before,body::after{animation:none}}
+@media print{body::before,body::after{display:none}}
+

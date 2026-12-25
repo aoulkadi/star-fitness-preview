@@ -847,11 +847,11 @@ function bookFromHome(id){
 /* ================= home ================= */
 $("mq").innerHTML=["STAR FITNESS TWO ★","ELEVATE","BOXING","كونكيدو","CALISTHENICS","NO CARD — JUST QR","عين تاوجدات"].map(t=>`<span>${t}</span>`).join("");
 const SPACES=[
- {img:"assets/images/photo-08.jpg",tag:"الماكينات",h:"الماكينات والأوزان",p:"بلاصة الحديد والماكينات للتمرين ديالك"},
- {img:"assets/images/photo-09.webp",tag:"Boxing",h:"حصص الملاكمة",p:"الصغار والكبار — الثلاثاء، الخميس والسبت، من 19:30 حتى 22:00"},
- {img:"assets/images/photo-10.jpg",tag:"كونكيدو",h:"حصص الكونكيدو",p:"الصغار والكبار — الاثنين، الأربعاء والجمعة، من 19:00 حتى 21:00"},
- {img:"assets/images/photo-11.jpg",tag:"Calisthenics",h:"فضاء الكاليستينيكس",p:"Pull-ups و Dips وتمرين كامل للجسم"}];
-$("spaces").innerHTML=SPACES.map(s=>`<article class="space" style="background-image:url('${s.img}')"><img src="${s.img}" alt="${s.h}" loading="eager" decoding="async" onerror="this.onerror=null;this.src=\'assets/images/photo-12.jpg\'"><div class="cap"><span class="chip red">${s.tag}</span><h3>${s.h}</h3><p>${s.p}</p></div></article>`).join("");
+ {img:"assets/images/photo-09.jpg",tag:"الماكينات",h:"الماكينات والأوزان",p:"بلاصة الحديد والماكينات للتمرين ديالك"},
+ {img:"assets/images/photo-10.webp",tag:"Boxing",h:"حصص الملاكمة",p:"الصغار والكبار — الثلاثاء، الخميس والسبت، من 19:30 حتى 22:00"},
+ {img:"assets/images/photo-11.jpg",tag:"كونكيدو",h:"حصص الكونكيدو",p:"الصغار والكبار — الاثنين، الأربعاء والجمعة، من 19:00 حتى 21:00"},
+ {img:"assets/images/photo-12.jpg",tag:"Calisthenics",h:"فضاء الكاليستينيكس",p:"Pull-ups و Dips وتمرين كامل للجسم"}];
+$("spaces").innerHTML=SPACES.map(s=>`<article class="space" style="background-image:url('${s.img}')"><img src="${s.img}" alt="${s.h}" loading="eager" decoding="async" onerror="this.onerror=null;this.src=\'assets/images/photo-13.jpg\'"><div class="cap"><span class="chip red">${s.tag}</span><h3>${s.h}</h3><p>${s.p}</p></div></article>`).join("");
 document.querySelectorAll(".space").forEach(card=>{
   card.addEventListener("pointermove",e=>{if(reduced)return;const r=card.getBoundingClientRect();
     card.style.transform=`perspective(900px) rotateY(${((e.clientX-r.left)/r.width-.5)*-7}deg) rotateX(${((e.clientY-r.top)/r.height-.5)*7}deg)`});
@@ -872,13 +872,13 @@ function renderHome(){
   document.querySelectorAll("[data-count]").forEach(el=>countUp(el,+el.dataset.count,""));
   const monthly=(S.prices.find(p=>p.hot)||S.prices[0]||{amount:250}).amount;
   $("priceCards").innerHTML=S.prices.map((p,i)=>{
-    const is3=p.per.includes("3"),saving=is3?monthly*3-p.amount:0,img=["assets/images/photo-13.jpg","assets/images/photo-14.jpg","assets/images/photo-15.jpg"][i%3];
+    const is3=p.per.includes("3"),saving=is3?monthly*3-p.amount:0,img=["assets/images/photo-14.jpg","assets/images/photo-15.jpg","assets/images/photo-16.jpg"][i%3];
     return `<div class="price reveal in ${p.hot?"hot":""}">${p.hot?'<span class="badge-hot">ثمن تجريبي ★</span>':""}
     <h3 style="margin:0 0 10px">${esc(p.name)}</h3>
     <div class="amt-row"><span class="amt num">${p.amount}</span><b>درهم</b><span style="color:var(--mut)">${esc(p.per.replace("/ شهر","في الشهر").replace("/ 3 شهور","ديال 3 شهور"))}</span></div>
     ${is3?`<p class="cash-note" style="margin:10px 0 0">يعني ${Math.round(p.amount/3)} درهم في الشهر بالثمن التجريبي.</p>`:""}
     <ul>${p.feats.map(f=>`<li>${esc(f)}</li>`).join("")}</ul>
-    <img class="plan-img" src="${img}" alt="${esc(p.name)}" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='assets/images/photo-16.jpg'"></div>`}).join("");
+    <img class="plan-img" src="${img}" alt="${esc(p.name)}" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='assets/images/photo-17.jpg'"></div>`}).join("");
   $("homeClasses").innerHTML=S.classes.map(c=>{
     const left=Math.max(0,c.cap-c.booked.length),mine=hasAccess()&&c.booked.includes(me().name);
     return `<div class="row-item"><div class="avatar"><span class="glove" aria-hidden="true">★</span></div>
@@ -2081,8 +2081,10 @@ function renderPanel(){
   +'<h4>العضلات المستهدفة</h4><div class="muscle-wrap">'+muscleSVG(e.muscles)
   +'<div class="muscle-chips">'+e.muscleAr.map(function(m){return '<span class="chip">'+m+'</span>'}).join("")+'</div></div>'
   +'<h4>نصيحة الشكل الصحيح</h4><div class="iron-tip">'+e.tip+'</div>'
-  +'<div class="actions"><button type="button" class="btn" onclick="ironFlyTo(\''+e.id+'\')">امشِ عندو في الصالة</button>'
-  +'<button type="button" class="btn ghost" onclick="ironSelect(\''+alt.id+'\',true)">البديل: '+alt.name+'</button></div>';
+  +'<div class="actions"><button type="button" class="btn" onclick="ironEnter()">⛶ دخل وامشِ عندو برجليك</button>'
+  +'<button type="button" class="btn ghost" onclick="ironSelect(\''+alt.id+'\')">البديل: '+alt.name+'</button></div>';
+  var chip=$("ironSelChip");
+  if(chip){chip.hidden=false;chip.innerHTML="<b>"+e.name+"</b> · "+statusShort(e)+" · "+e.zone}
 }
 var FILTERS=[["all","الكل"],["free","خاوي دابا"],["chest","الصدر"],["back","الظهر"],["legs","الرجلين"],["arms","الذراعين"],["cardio","الكارديو"],["boxing","الملاكمة"]];
 function renderFilters(){
@@ -2098,10 +2100,10 @@ function renderGrid(){
   });
   $("ironEqGrid").innerHTML=list.length?list.map(function(e){
     var s=state.status[e.id];
-    return '<button type="button" class="iron-eq'+(state.sel===e.id?" sel":"")+'" onclick="ironSelect(\''+e.id+'\',true)">'
+    return '<button type="button" class="iron-eq'+(state.sel===e.id?" sel":"")+'" onclick="ironSelect(\''+e.id+'\')">'
     +'<span class="top"><span><h4>'+e.name+'</h4><span class="en">'+e.en+'</span></span><span class="chip">'+(e.short||e.zone)+'</span></span>'
     +'<p>'+e.muscleAr.slice(0,3).join(" · ")+'</p>'
-    +'<span class="foot"><span class="st-pill '+s.st+'"><i></i>'+statusShort(e)+(e.units>1?" · "+s.free+"/"+e.units:"")+'</span><span class="go3d">امشِ عندو ←</span></span></button>';
+    +'<span class="foot"><span class="st-pill '+s.st+'"><i></i>'+statusShort(e)+(e.units>1?" · "+s.free+"/"+e.units:"")+'</span><span class="go3d">شوف التفاصيل ←</span></span></button>';
   }).join(""):'<p class="sub">ما كاين حتى جهاز خاوي في هاد الوقت — جرّب وقت آخر من الشريط الفوق.</p>';
 }
 function renderChart(){
@@ -2119,7 +2121,7 @@ function renderChart(){
 function renderMarkers(){
   $("ironMarkers").innerHTML=EQ.map(function(e){
     var s=state.status[e.id];
-    return '<button type="button" class="iron-marker '+s.st+(state.sel===e.id?" sel":"")+'" data-mk="'+e.id+'" aria-label="'+e.name+' — '+statusShort(e)+'" onclick="ironSelect(\''+e.id+'\',false)"><span class="tag">'+e.name+' · '+statusShort(e)+'</span><span class="pin"></span></button>';
+    return '<button type="button" class="iron-marker '+s.st+(state.sel===e.id?" sel":"")+'" data-mk="'+e.id+'" aria-label="'+e.name+' — '+statusShort(e)+'" onclick="ironSelect(\''+e.id+'\')"><span class="tag">'+e.name+' · '+statusShort(e)+'</span><span class="pin"></span></button>';
   }).join("");
 }
 function updateSim(mins){
@@ -2130,10 +2132,9 @@ function updateSim(mins){
 window.ironFilter=function(f){state.filter=f;renderFilters();renderGrid()};
 window.ironPreviewHour=function(h){state.live=false;$("ironSlider").value=h*60;updateSim(h*60)};
 window.ironNow=function(){state.live=true;var d=new Date();var m=d.getHours()*60+d.getMinutes();$("ironSlider").value=Math.max(360,Math.min(1320,m));updateSim(m)};
-window.ironSelect=function(id,fly){
+window.ironSelect=function(id){
   state.sel=id;renderPanel();renderGrid();renderMarkers();
-  if(window.__iron3d)window.__iron3d.select(id,fly);
-  if(fly)$("ironStage").scrollIntoView({behavior:reduced?"auto":"smooth",block:"center"});
+  if(window.__iron3d)window.__iron3d.select(id);
 };
 
 /* ================= 3D scene — first-person walkthrough =================
@@ -2147,17 +2148,110 @@ window.ironSelect=function(id,fly){
    bags, mirrors, glass, walls all round), and a descent to the
    basement machines hall and strength room (giant murals of famous
    boxers on the walls instead of mirrors). You walk inside at eye
-   height like a person on the floor — drag to look, joystick or
-   WASD to move, through the doors. No free camera, no flying. */
-var inited=false,active=false,api=null,pendingJump=null;
-function markJump(j){
-  document.querySelectorAll("[data-jump]").forEach(function(b){b.classList.toggle("on",b.dataset.jump===j)});
+   height like a person on the floor, from the entrance, through
+   the doors yourself — arrow keys / WASD on PC, dual analog sticks
+   on a phone, drag to look. The 3D only runs in fullscreen with
+   the phone rotated to landscape. No free camera, no flying, no
+   choosing a destination to jump to. */
+var inited=false,active=false,api=null,gateOpen=false;
+/* ---- mandatory gate: the 3D runs ONLY in fullscreen, and on a
+   phone only rotated to landscape (width > height). Leaving
+   fullscreen or rotating back to portrait covers the stage again
+   and pauses the walk. Where the browser has no element
+   fullscreen at all (iPhone Safari), landscape alone opens it. */
+function fsElement(){return document.fullscreenElement||document.webkitFullscreenElement||null}
+function fsSupported(){
+  var el=document.documentElement;
+  return !!(el.requestFullscreen||el.webkitRequestFullscreen);
 }
-window.ironJump=function(j){markJump(j);if(api)api.jump(j);else pendingJump=j};
-window.ironTour=function(){if(api)api.tour()};
-window.ironReset=function(){markJump("entrance");if(api)api.reset()};
+function lockLandscape(){
+  try{
+    if(screen.orientation&&screen.orientation.lock){
+      var r=screen.orientation.lock("landscape");
+      if(r&&r.catch)r.catch(function(){});
+    }
+  }catch(e){}
+}
+function gateMsg(t){
+  var m=$("gateMsg");if(!m)return;
+  m.hidden=!t;m.textContent=t||"";
+}
+function updateGate(){
+  var fs=!!fsElement(),land=window.innerWidth>window.innerHeight;
+  var fsOk=fs||!fsSupported();
+  gateOpen=!!(fsOk&&land);
+  var gate=$("ironGate");if(gate)gate.classList.toggle("gone",gateOpen);
+  var fc=$("gateFsCheck"),lc=$("gateLandCheck");
+  if(fc){
+    fc.classList.toggle("ok",fsOk);
+    fc.querySelector(".gc-state").textContent=fsOk?"✓":"✕";
+    $("gateFsTxt").textContent=fs?"راك في Full Screen — الشاشة كاملة"
+      :fsSupported()?"باقي ما دخلتيش Full Screen"
+      :"هاد المتصفح ما كيدعمش Full Screen — العرض بوحدو كافي هنا";
+  }
+  if(lc){
+    lc.classList.toggle("ok",land);
+    lc.querySelector(".gc-state").textContent=land?"✓":"✕";
+    $("gateLandTxt").textContent=land?"الشاشة بالعرض — مزيان"
+      :"قلّب التليفون: العرض خاصو يكون كبر من الطول";
+  }
+  var btn=$("ironEnterBtn");
+  if(btn)btn.textContent=!fs&&fsSupported()?"⛶ دخل Full Screen وامشِ في الصالة"
+    :!land?"▭ قلّب التليفون بالعرض باش تدخل":"امشِ في الصالة";
+  var exit=$("ironExitBtn");if(exit)exit.hidden=!fs;
+  if(gateOpen){
+    gateMsg("");
+    if(active){
+      try{init3D()}catch(err){
+        var l=$("ironLoading");
+        if(l)l.innerHTML="<div><b>تعذر تحميل العرض ثلاثي الأبعاد</b><span>الأجهزة والحالة ديالها باينة في اللائحة لتحت</span></div>";
+      }
+      if(api)api.refresh();
+    }
+  }else if(api)api.stopInput();
+}
+window.ironEnter=function(){
+  var stage=$("ironStage");
+  stage.scrollIntoView({behavior:reduced?"auto":"smooth",block:"center"});
+  if(fsElement()){lockLandscape();updateGate();return}
+  var req=stage.requestFullscreen||stage.webkitRequestFullscreen;
+  if(!req){
+    gateMsg("هاد المتصفح ما كيدعمش Full Screen للصفحة. قلّب التليفون بالعرض وغادي تفتح الجولة، ولا جرّب Chrome في PC ولا في التليفون.");
+    updateGate();return;
+  }
+  function done(){lockLandscape();updateGate()}
+  function fail(){
+    gateMsg("المتصفح ما خلاناش ندخلو Full Screen من هنا. حل الصفحة في Chrome، واضغط على الزر من جديد.");
+    updateGate();
+  }
+  try{
+    var pr=req.call(stage,{navigationUI:"hide"});
+    if(pr&&pr.then)pr.then(done).catch(function(){
+      try{
+        var pr2=req.call(stage);
+        if(pr2&&pr2.then)pr2.then(done).catch(fail);else setTimeout(done,60);
+      }catch(e){fail()}
+    });
+    else setTimeout(done,60);
+  }catch(e){
+    try{
+      var pr3=req.call(stage);
+      if(pr3&&pr3.then)pr3.then(done).catch(fail);else setTimeout(done,60);
+    }catch(e2){fail()}
+  }
+};
+window.ironExit=function(){
+  try{if(screen.orientation&&screen.orientation.unlock)screen.orientation.unlock()}catch(e){}
+  var ex=document.exitFullscreen||document.webkitExitFullscreen;
+  if(ex){try{var r=ex.call(document);if(r&&r.catch)r.catch(function(){})}catch(e){}}
+  setTimeout(updateGate,80);
+};
+document.addEventListener("fullscreenchange",updateGate);
+document.addEventListener("webkitfullscreenchange",updateGate);
+window.addEventListener("resize",updateGate);
+window.addEventListener("orientationchange",function(){setTimeout(updateGate,60)});
+window.ironReset=function(){if(api)api.reset()};
 window.ironZoom=function(f){if(api)api.zoom(f)};
-window.ironFlyTo=function(id){if(api)api.flyToEq(id)};
 
 function init3D(){
   if(inited||!window.THREE)return;
@@ -2175,7 +2269,7 @@ function init3D(){
   var gl=renderer.getContext(),dbg=gl.getExtension("WEBGL_debug_renderer_info");
   var gpuName=dbg?String(gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL)):"";
   var software=/swiftshader|llvmpipe|software/i.test(gpuName);
-  renderer.setPixelRatio(software?.5:Math.min(window.devicePixelRatio||1,2));
+  renderer.setPixelRatio(software?.4:Math.min(window.devicePixelRatio||1,2));
   renderer.shadowMap.enabled=!software;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
   renderer.shadowMap.autoUpdate=false;
   renderer.outputColorSpace=THREE.SRGBColorSpace;
@@ -2404,6 +2498,22 @@ function init3D(){
                     :box(parent,th+.035,.055,len,M.gold,cx,y0+low+.03,cz);
       trim.castShadow=false;
     }
+    /* pilasters + cornice so every partition reads as a solid
+       wall with rhythm, never as empty air */
+    if(h>2){
+      var cor=horiz?box(parent,len,.15,th+.12,M.framePlain,cx,y0+h-.075,cz)
+                   :box(parent,th+.12,.15,len,M.framePlain,cx,y0+h-.075,cz);
+      cor.castShadow=false;
+      if(y0<1||y0>3){
+        var nP=Math.max(1,Math.round(len/3));
+        for(var pi=0;pi<=nP;pi++){
+          var pa=-len/2+len*pi/nP;
+          var pil=horiz?box(parent,.22,h,th+.08,M.wainscot,cx+pa,y0+h/2,cz)
+                       :box(parent,th+.08,h,.22,M.wainscot,cx,y0+h/2,cz+pa);
+          pil.castShadow=false;
+        }
+      }
+    }
     PART_OBST.push([Math.min(x1,x2)-(horiz?0:th/2),Math.max(x1,x2)+(horiz?0:th/2),
                     Math.min(z1,z2)-(horiz?th/2:0),Math.max(z1,z2)+(horiz?th/2:0),y0,y0+h]);
   }
@@ -2568,7 +2678,7 @@ function init3D(){
     }
     [0.06,2.75,4.6,H].forEach(function(y){box(gFacade,24.2,.15,.2,M.framePlain,0,y,glassZ)});
     /* printed photos on the glass: people training */
-    var prints=[["assets/images/photo-17.jpg",-9],["assets/images/photo-18.jpg",-3],["assets/images/photo-19.jpg",3],["assets/images/photo-20.jpg",9]];
+    var prints=[["assets/images/photo-18.jpg",-9],["assets/images/photo-19.jpg",-3],["assets/images/photo-20.jpg",3],["assets/images/photo-21.jpg",9]];
     prints.forEach(function(pr){
       var mat=new THREE.MeshStandardMaterial({map:photoTex(pr[0]),roughness:.55,metalness:.02,transparent:true,opacity:.94,side:THREE.DoubleSide});
       plane(gFacade,2.86,2.62,mat,pr[1],1.38,glassZ-.04,Math.PI);
@@ -2665,6 +2775,24 @@ function init3D(){
       var col=box(c[2],.48,h,.48,M.wall,c[0],c[3]+h/2,c[1]);col.castShadow=true;
       box(c[2],.05,h-.4,.05,M.goldEmit,c[0]+.26,c[3]+h/2,c[1]+.26);
     });
+    /* skirting bands with a gold line on every outer wall, so the
+       perimeter of each room is unmistakable while walking */
+    wallRun(gGround,-12,-7.9,12,-7.9,0,1.28);          /* north, ground */
+    wallRun(gUpper,-12,-7.9,12,-7.9,3.4,1.28);         /* north, upstairs */
+    wallRun(gGround,11.9,-8,11.9,10,0,1.28);           /* east, ground */
+    wallRun(gUpper,11.9,-8,11.9,-0.95,3.4,1.28);       /* east, upstairs */
+    wallRun(gGround,-11.9,-8,-11.9,-6.1,0,1.28);       /* west, boxing door gap */
+    wallRun(gGround,-11.9,-4.9,-11.9,10,0,1.28);
+    wallRun(gGround,-12,9.88,-7.7,9.88,0,.55);         /* glass facade skirting */
+    wallRun(gGround,-6.3,9.88,12,9.88,0,.55);
+    wallRun(gBase,11.9,-8,11.9,10,-3.6,1.28);          /* basement east */
+    wallRun(gBase,-11.9,-8,-11.9,10,-3.6,1.28);        /* basement west */
+    wallRun(gBase,-12,9.88,12,9.88,-3.6,.5);           /* basement south */
+    wallRun(gBase,-12,-7.9,12,-7.9,-3.6,.5);           /* basement north */
+    wallRun(gBox,-24,-7.9,-12,-7.9,0,.5);              /* boxing north */
+    wallRun(gBox,-23.9,-8,-23.9,3,0,.5);               /* boxing west */
+    wallRun(gBox,-24,2.9,-14.25,2.9,0,.5);             /* boxing glass, door gap */
+    wallRun(gBox,-12.75,2.9,-12,2.9,0,.5);
   })();
 
   /* ---------- rooms: partition walls with doors ----------
@@ -2677,39 +2805,64 @@ function init3D(){
     partition(gGround,-12,1.9,6.2,1.9,0,7.0,[
       {at:-7.5,w:1.7,h:2.5,leafSide:-1},
       {at:-2.5,w:1.9,h:2.5,leafSide:-1}]);
-    wallSign(gGround,"الدروج ↑ الطابق العلوي",-7.5,2.95,2.06,0,3.0);
-    wallSign(gGround,"الممر · البوكس والقبو",-2.5,2.95,2.06,0,3.2);
-    wallSign(gGround,"الاستقبال والمدخل",-2.5,2.95,1.74,Math.PI,3.0);
+    wallSign(gGround,"الدروج ↑ الطابق العلوي",-7.5,2.95,2.14,0,3.0);
+    wallSign(gGround,"الممر · البوكس والقبو",-2.5,2.95,2.14,0,3.2);
+    wallSign(gGround,"الاستقبال والمدخل",-2.5,2.95,1.66,Math.PI,3.0);
     /* warm-up hall west wall (full height south of the upper slab,
        ceiling height under it) with its door from the entrance room */
     partition(gGround,6.2,-8,6.2,-0.8,0,3.3,[]);
     partition(gGround,6.2,-0.8,6.2,10,0,7.0,[{at:7.0,w:1.9,h:2.5,leafSide:1}]);
-    wallSign(gGround,"بلاصة التسخين →",6.04,2.95,7.0,-Math.PI/2,2.9);
-    wallSign(gGround,"← الاستقبال والمدخل",6.36,2.95,7.0,Math.PI/2,3.0);
+    wallSign(gGround,"بلاصة التسخين →",5.96,2.95,7.0,-Math.PI/2,2.9);
+    wallSign(gGround,"← الاستقبال والمدخل",6.44,2.95,7.0,Math.PI/2,3.0);
     /* warm-up hall north wall */
     partition(gGround,6.2,-1.6,12,-1.6,0,3.3,[]);
-    wallSign(gGround,"WARM-UP · التسخين",9.1,2.72,-1.44,0,3.2);
+    wallSign(gGround,"WARM-UP · التسخين",9.1,2.72,-1.36,0,3.2);
     /* corridor signs toward boxing (north strip) and the descent */
-    wallSign(gGround,"← قاعة البوكس",-10.6,2.6,-7.96,0,2.8);
+    wallSign(gGround,"← قاعة البوكس",-10.6,2.6,-7.72,0,2.8);
     /* upstairs: cardio room | showers + lockers room, south wall
        closing both rooms (header over the stairwell) */
     partition(gUpper,-0.5,-8,-0.5,-0.95,3.4,3.45,[{at:-2.3,w:1.5,h:2.4,leafSide:1}]);
-    wallSign(gUpper,"الدوش والخزانات →",-0.66,6.28,-2.3,-Math.PI/2,3.0);
-    wallSign(gUpper,"← الكارديو",-0.34,6.28,-2.3,Math.PI/2,2.4);
+    wallSign(gUpper,"الدوش والخزانات →",-0.74,6.28,-2.3,-Math.PI/2,3.0);
+    wallSign(gUpper,"← الكارديو",-0.26,6.28,-2.3,Math.PI/2,2.4);
     partition(gUpper,-12,-0.95,-8.5,-0.95,3.4,3.45,[]);
     partition(gUpper,-6.5,-0.95,12,-0.95,3.4,3.45,[]);
     partition(gUpper,-8.5,-0.95,-6.5,-0.95,2.62,4.23,[]);
-    wallSign(gUpper,"الطابق العلوي ↑",-7.5,3.15,-0.79,0,2.8);
+    wallSign(gUpper,"الطابق العلوي ↑",-7.5,3.15,-0.71,0,2.8);
     /* showers room south wall with its door from the lockers room */
     partition(gUpper,-0.5,-6.25,11.3,-6.25,3.4,3.45,[{at:1.2,w:1.3,h:2.4,leafSide:-1}]);
-    wallSign(gUpper,"الدوش · SHOWERS",1.2,6.28,-6.09,0,2.9);
+    wallSign(gUpper,"الدوش · SHOWERS",1.2,6.28,-6.01,0,2.9);
+    wallSign(gUpper,"الكارديو · CARDIO",-6.5,6.05,-7.72,0,3.6);
+    signPlane(gUpper,3.4,.62,signTex("الخزانات · LOCKERS","#0c0c0e","#f0c800"),11.72,6.0,-3.6,-Math.PI/2);
     /* basement: machines hall | strength room, two doors */
     partition(gBase,-12,0.9,12,0.9,-3.6,3.6,[
       {at:-4.5,w:1.9,h:2.45,leafSide:1},
       {at:4.8,w:1.9,h:2.45,leafSide:1}]);
-    wallSign(gBase,"بلاصة القوة والأوزان",-4.5,-0.72,0.74,Math.PI,3.4);
-    wallSign(gBase,"بلاصة القوة والأوزان",4.8,-0.72,0.74,Math.PI,3.4);
-    wallSign(gBase,"الماكينات · MACHINES",4.8,-0.72,1.06,0,3.4);
+    wallSign(gBase,"بلاصة القوة والأوزان",-4.5,-0.72,0.66,Math.PI,3.4);
+    wallSign(gBase,"بلاصة القوة والأوزان",4.8,-0.72,0.66,Math.PI,3.4);
+    wallSign(gBase,"الماكينات · MACHINES",4.8,-0.72,1.14,0,3.4);
+    /* gold guide lines on the floor: entrance -> corridor door,
+       stairs door, warm-up door, boxing door, descent, showers */
+    function guide(parent,x1,z1,x2,z2,y){
+      var horiz=Math.abs(z2-z1)<.001,len=horiz?Math.abs(x2-x1):Math.abs(z2-z1);
+      var g=horiz?box(parent,len,.025,.18,M.goldEmit,(x1+x2)/2,y,(z1+z2)/2)
+                 :box(parent,.18,.025,len,M.goldEmit,(x1+x2)/2,y,(z1+z2)/2);
+      g.castShadow=false;
+    }
+    guide(gGround,-2.5,6.6,-2.5,2.2,.02);
+    guide(gGround,-7.5,3.4,-2.5,3.4,.02);
+    guide(gGround,-7.5,3.4,-7.5,2.2,.02);
+    guide(gGround,-2.5,6.6,6.0,6.6,.02);
+    guide(gGround,6.0,6.6,6.0,7.0,.02);
+    guide(gGround,-2.5,1.6,-2.5,-5.5,.02);
+    guide(gGround,-11.8,-5.5,-2.5,-5.5,.02);
+    guide(gGround,-2.5,-1.2,1.6,-1.2,.02);
+    guide(gUpper,-7.5,-6.9,-1.6,-6.9,3.42);
+    guide(gUpper,-1.6,-6.9,-1.6,-2.3,3.42);
+    guide(gUpper,-1.6,-2.3,-0.5,-2.3,3.42);
+    guide(gUpper,1.2,-2.3,1.2,-6.1,3.42);
+    guide(gBase,3.5,-6.9,3.5,-1.0,-3.58);
+    guide(gBase,3.5,-1.0,4.8,-1.0,-3.58);
+    guide(gBase,4.8,-1.0,4.8,0.9,-3.58);
   })();
 
   /* ---------- stairs up (to showers/lockers) + descent to basement ---------- */
@@ -2838,7 +2991,7 @@ function init3D(){
     });
     signPlane(gGround,4.6,.8,signTex("WARM-UP · التسخين","#0c0c0e","#f0c800"),11.96,4.35,4.2,-Math.PI/2);
     /* motivational poster west wall */
-    var poster=new THREE.MeshStandardMaterial({map:photoTex("assets/images/photo-21.jpg"),roughness:.6});
+    var poster=new THREE.MeshStandardMaterial({map:photoTex("assets/images/photo-22.jpg"),roughness:.6});
     plane(gGround,3.1,2.05,poster,-11.97,2.5,-2.6,Math.PI/2);
     box(gGround,.06,2.17,3.22,M.gold,-12.0,2.5,-2.6);
   })();
@@ -2933,11 +3086,26 @@ function init3D(){
       box(gBox,12.2,.3,.28,M.framePlain,-18,4.72,z);
       ledBar(gBox,-21,4.52,z,5);ledBar(gBox,-15,4.52,z,5);
     });
-    for(var gi=0;gi<4;gi++){
+    for(var gi=0;gi<3;gi++){
       var gp=plane(gBox,2.92,4.4,M.glass,-22.5+gi*3,2.2,3,Math.PI);gp.castShadow=false;
       box(gBox,.14,4.5,.18,M.framePlain,-24+gi*3,2.25,3);
     }
+    box(gBox,.14,4.5,.18,M.framePlain,-15,2.25,3);
     box(gBox,.14,4.5,.18,M.framePlain,-12,2.25,3);
+    /* door in the glass to the outdoor corridor: side panes,
+       header pane, frame, threshold, open leaf flat inside */
+    [[-14.58,.76],[-12.42,.76]].forEach(function(sp){
+      var sgp=plane(gBox,sp[1],4.4,M.glass,sp[0],2.2,3,Math.PI);sgp.castShadow=false;
+    });
+    var hgp=plane(gBox,1.4,1.9,M.glass,-13.5,3.45,3,Math.PI);hgp.castShadow=false;
+    [-14.2,-12.8].forEach(function(px){box(gBox,.13,2.5,.2,M.framePlain,px,1.25,3)});
+    box(gBox,1.66,.14,.2,M.framePlain,-13.5,2.52,3);
+    box(gBox,1.4,.035,.5,M.gold,-13.5,.018,3);
+    var oleaf=rbox(gBox,1.0,2.36,.07,M.doorWood,-14.75,1.18,2.82,.02);oleaf.castShadow=true;
+    box(gBox,.52,.7,.085,M.glass,-14.75,1.78,2.82);
+    tube(gBox,-14.32,.92,2.72,-14.32,1.42,2.72,.024,M.chrome);
+    signPlane(gBox,2.6,.55,signTex("الفضاء الخارجي · OUTDOOR","#0c0c0e","#f0c800"),-13.5,2.95,2.9,Math.PI);
+    signPlane(gExt,2.6,.55,signTex("قاعة البوكس · BOXING","#0c0c0e","#f0c800"),-13.5,2.95,3.1,0);
     box(gBox,12.2,.16,.2,M.framePlain,-18,4.45,3);
     box(gBox,12.2,.16,.2,M.framePlain,-18,2.5,3);
     var bdecal=canvasTex(1536,240,function(g,w,h){
@@ -2957,7 +3125,7 @@ function init3D(){
     }
     signPlane(gBox,5.2,.85,signTex("قاعة البوكس · BOXING","#0c0c0e","#f0c800"),-18,3.75,-7.96,0);
     /* giant boxing mural on the east wall */
-    var mural=new THREE.MeshStandardMaterial({map:photoTex("assets/images/photo-22.jpg"),roughness:.55});
+    var mural=new THREE.MeshStandardMaterial({map:photoTex("assets/images/photo-23.jpg"),roughness:.55});
     plane(gBox,5.6,3.15,mural,-12.02,2.35,.2,-Math.PI/2);
     box(gBox,.07,3.3,5.75,M.gold,-11.98,2.35,.2);
     /* glove rack + benches + medicine balls + battle ropes */
@@ -3013,7 +3181,7 @@ function init3D(){
     var Y=-3.6;
     /* no mirrors in the iron area: giant murals of famous boxers and
        lifters cover the whole north wall instead */
-    var northMurals=[["assets/images/photo-23.webp",-8.8],["assets/images/photo-24.jpg",-2.95],["assets/images/photo-25.jpg",2.95],["assets/images/photo-26.jpg",8.8]];
+    var northMurals=[["assets/images/photo-24.webp",-8.8],["assets/images/photo-25.jpg",-2.95],["assets/images/photo-26.jpg",2.95],["assets/images/photo-27.jpg",8.8]];
     northMurals.forEach(function(mu){
       var mat=new THREE.MeshStandardMaterial({map:photoTex(mu[0]),roughness:.5});
       plane(gBase,5.7,2.5,mat,mu[1],Y+1.72,-7.97,0);
@@ -3024,7 +3192,7 @@ function init3D(){
     });
     signPlane(gBase,6.4,.8,signTex("الماكينات والأثقال · IRON","#0c0c0e","#f0c800"),-4,Y+3.05,-7.95,0);
     /* giant murals of famous boxers / lifters on the south wall */
-    var murals=[["assets/images/photo-27.jpg",-7.6],["assets/images/photo-28.jpg",0],["assets/images/photo-29.jpg",7.6]];
+    var murals=[["assets/images/photo-28.jpg",-7.6],["assets/images/photo-29.jpg",0],["assets/images/photo-30.jpg",7.6]];
     murals.forEach(function(mu){
       var mat=new THREE.MeshStandardMaterial({map:photoTex(mu[0]),roughness:.5});
       plane(gBase,7.2,2.9,mat,mu[1],Y+1.85,9.96,Math.PI);
@@ -3179,7 +3347,7 @@ function init3D(){
       box(gGround,.05,2.05,.06,M.yellowPaint,6.33,1.72,z-1.16);
       box(gGround,.05,2.05,.06,M.yellowPaint,6.33,1.72,z+1.16);
     });
-    [["assets/images/photo-30.jpg",7.9],["assets/images/photo-31.jpg",10.4]].forEach(function(pr){
+    [["assets/images/photo-31.jpg",7.9],["assets/images/photo-32.jpg",10.4]].forEach(function(pr){
       plane(gGround,2.2,1.45,new THREE.MeshStandardMaterial({map:photoTex(pr[0]),roughness:.55}),pr[1],1.62,-1.43,0);
       box(gGround,2.3,.07,.05,M.yellowPaint,pr[1],2.38,-1.44);
       box(gGround,2.3,.07,.05,M.yellowPaint,pr[1],.86,-1.44);
@@ -3199,7 +3367,7 @@ function init3D(){
     });
     box(gUpper,1.7,.95,.08,M.black,-6.1,Y+2.95,-1.12);
     plane(gUpper,1.56,.82,M.screen,-6.1,Y+2.95,-1.17,Math.PI);
-    [["assets/images/photo-32.jpg",-3.4],["assets/images/photo-33.jpg",-1.55]].forEach(function(pr){
+    [["assets/images/photo-33.jpg",-3.4],["assets/images/photo-34.jpg",-1.55]].forEach(function(pr){
       plane(gUpper,1.55,1.05,new THREE.MeshStandardMaterial({map:photoTex(pr[0]),roughness:.55}),pr[1],Y+.95,-7.95,0);
     });
     signPlane(gUpper,3.4,.62,signTex("حصص جماعية · GROUP FITNESS","#0c0c0e","#ffd91a"),-2.3,Y+2.9,-1.06,Math.PI);
@@ -3297,7 +3465,13 @@ function init3D(){
     plane(gExt,11.2,2.9,grassMat,-18,.02,5.1,0,-Math.PI/2);
     box(gExt,11.4,2.45,.28,greyWall,-18,1.22,6.62).castShadow=true;
     box(gExt,.28,2.45,3.1,greyWall,-23.72,1.22,5.1).castShadow=true;
+    box(gExt,.28,2.45,3.62,greyWall,-12.35,1.22,4.81).castShadow=true;
     box(gExt,11.4,.14,.36,M.framePlain,-18,2.5,6.62);
+    box(gExt,.36,.14,3.2,M.framePlain,-23.72,2.5,5.1);
+    box(gExt,.36,.14,3.72,M.framePlain,-12.35,2.5,4.81);
+    wallRun(gExt,-23.6,6.45,-12.5,6.45,0,.5);
+    wallRun(gExt,-23.55,3.6,-23.55,6.45,0,.5);
+    wallRun(gExt,-12.52,3.2,-12.52,6.45,0,.5);
     signPlane(gExt,3.6,.62,signTex("SF · OUTDOOR","#0c0c0e","#ffd91a"),-18,1.95,6.46,Math.PI);
     (function(){
       var f=new THREE.Group();f.position.set(-18.5,0,5.1);gExt.add(f);
@@ -3792,8 +3966,7 @@ function init3D(){
 
   /* ---------- first-person player ---------- */
   var EYE=1.68;
-  var player={x:-6.8,z:9.2,y:0,yaw:-1.05,pitch:-.015,bob:0,moving:0,targetY:0};
-  var tourOn=false,tourT=0;
+  var player={x:-6.8,z:9.2,y:0,yaw:.18,pitch:-.015,bob:0,moving:0,targetY:0};
   /* The camera is the person: eye height on the floor, always.
      There is no orbit, top or free camera to fly away with. */
 
@@ -3804,7 +3977,8 @@ function init3D(){
       &&!inRect(x,z,[-8.55,-6.45,-6.2,.8]);
     var boxing=inRect(x,z,[-23.55,-11.55,-7.55,2.55]);
     if(ground||boxing)cands.push(0);
-    if(inRect(x,z,[-23.2,-12.8,3.6,6.2]))cands.push(0); /* outdoor grass corridor */
+    if(inRect(x,z,[-23.2,-12.7,3.55,6.15]))cands.push(0); /* outdoor grass corridor */
+    if(inRect(x,z,[-14.15,-12.85,2.35,3.75]))cands.push(0); /* boxing glass door */
     if(inRect(x,z,[-11.55,11.55,-7.55,-1.05])&&!inRect(x,z,[-8.55,-6.45,-6.05,-1.0]))cands.push(3.4);
     if(inRect(x,z,[-11.55,11.55,-7.55,9.55])&&!inRect(x,z,[1.95,5.05,-6.2,-.75]))cands.push(-3.6);
     if(inRect(x,z,[-8.35,-6.65,-6.25,1.75]))
@@ -3841,7 +4015,16 @@ function init3D(){
     [-6.2,6.2,7.35,8.45,-3.8,-2.95],[10.35,11.45,7.05,8.15,-3.8,-2.0],
     [1.9,5.3,6.85,9.75,-.2,1.1],[-23.2,-18.4,-2.2,2.6,-.2,1.2],
     [-16.6,-15.4,1.1,2.3,-.2,2.2],[-14.8,-13.6,1.1,2.3,-.2,2.2],
-    [-3.7,-0.9,-7.4,-3.9,3.2,4.9],[-19.4,-17.6,4.55,5.65,-.2,2.6]
+    [-3.7,-0.9,-7.4,-3.9,3.2,4.9],[-19.4,-17.6,4.55,5.65,-.2,2.6],
+    /* outer walls: facade glass, east, north, boxing glass with
+       its outdoor door gap, outdoor walls, basement south/west */
+    [-12.2,12.2,9.8,10.2,-.2,7],[11.9,12.3,-8.2,10.2,-3.8,7],
+    [-12.2,12.2,-8.35,-7.95,-3.8,7],
+    [-24.2,-14.2,2.85,3.15,-.2,4.6],[-12.8,-11.8,2.85,3.15,-.2,4.6],
+    [-23.8,-12.2,6.45,6.8,-.2,2.6],[-23.9,-23.55,3.0,6.8,-.2,2.6],
+    [-12.5,-12.2,3.0,6.8,-.2,2.6],
+    [-12.2,12.2,9.95,10.35,-3.8,0],[-12.35,-11.95,-8.2,10.2,-3.8,0],
+    [-24.35,-23.95,-8.2,3.2,-.2,4.9],[-24.2,-11.8,-8.35,-7.95,-.2,4.9]
   ]);
   function collides(x,z,y){
     var r=.34;
@@ -3864,29 +4047,10 @@ function init3D(){
     }
   }
   function teleport(x,z,y,yaw,pitch){
-    stopTour();
     player.x=x;player.z=z;player.y=y;player.targetY=y;
     player.yaw=yaw;player.pitch=pitch==null?-.02:pitch;
     updateZone(true);
   }
-  var JUMPS={
-    entrance:{p:[-6.8,9.2,0],yaw:-1.05},
-    warmup:{p:[7.5,3.2,0],yaw:-1.45},
-    upstairs:{p:[3.4,-2.9,3.4],yaw:-.95},
-    boxing:{p:[-13.6,-4.4,0],yaw:1.22},
-    basement:{p:[6.4,-4.6,-3.6],yaw:2.75},
-    outdoor:{p:[-13.6,5.0,0],yaw:1.5}
-  };
-  function jump(j){
-    var t=JUMPS[j];if(!t)return;
-    teleport(t.p[0],t.p[1],t.p[2],t.yaw);
-  }
-  function flyToEq(id){
-    var e=byId[id];if(!e)return;
-    teleport(e.view[0],e.view[1],e.view[2],e.view[3],-.04);
-    markJump(e.pos[2]>1.7?"upstairs":e.pos[2]<-1?"basement":(e.id==="boxing"?"boxing":e.id==="treadmill"?"warmup":"entrance"));
-  }
-
   /* rooms + zone label + minimap */
   var EQ_ROOM={treadmill:"warmup",bike:"cardio",boxing:"boxing",
     bench:"machines",dumbbell:"machines",lat:"machines",cable:"machines",
@@ -3952,7 +4116,8 @@ function init3D(){
       wall(-12,1.9,-8.35,1.9);wall(-6.65,1.9,-3.45,1.9);wall(-1.55,1.9,6.2,1.9);
       wall(6.2,-1.6,6.2,6.05);wall(6.2,7.95,6.2,10);wall(6.2,-1.6,12,-1.6);
       wall(-12,-8,-12,-6.05);wall(-12,-4.95,-12,3);
-      doorGap(-7.5,1.9);doorGap(-2.5,1.9);doorGap(6.2,7);doorGap(-12,-5.5);
+      wall(-24,3,-14.2,3);wall(-12.8,3,-12,3);
+      doorGap(-7.5,1.9);doorGap(-2.5,1.9);doorGap(6.2,7);doorGap(-12,-5.5);doorGap(-13.5,3);
       mapCtx.fillStyle="#fff";mapCtx.font="700 14px Arial";mapCtx.textAlign="center";
       mapCtx.fillText("BOXING",mx(-18),mz(-2.4));
       mapCtx.fillText("OUT",mx(-18),mz(5.1));
@@ -3997,118 +4162,21 @@ function init3D(){
     mapCtx.closePath();mapCtx.fill();mapCtx.stroke();
   }
 
-  /* ---------- cinematic tour through the real layout ---------- */
-  var TOUR=[
-    {p:[-6.8,0,9.2],l:[-10.5,1.4,4.8]},
-    {p:[-5.2,0,7.2],l:[-11,1.5,6]},
-    {p:[0.2,0,6.1],l:[6.2,1.6,7]},
-    {p:[7.6,0,7.0],l:[10.4,1.3,3.2]},
-    {p:[7.6,0,3.4],l:[10.6,1.3,1.8]},
-    {p:[7.6,0,6.9],l:[6.2,1.6,7]},
-    {p:[3.0,0,6.4],l:[-2.5,1.7,1.9]},
-    {p:[-2.5,0,3.6],l:[-7.5,1.8,1.9]},
-    {p:[-5.9,0,3.1],l:[-7.5,2.2,0]},
-    {p:[-7.5,0,2.9],l:[-7.5,3.2,-6]},
-    {p:[-7.5,0,1.2],l:[-7.5,3.6,-6]},
-    {p:[-7.5,1.7,-2.2],l:[-7.5,4.8,-6.5]},
-    {p:[-7.5,3.4,-6.4],l:[-6.8,4.4,-4.6]},
-    {p:[-5.9,3.4,-6.6],l:[-6.8,4.4,-4.6]},
-    {p:[-5.2,3.4,-3.4],l:[-10.8,4.6,-4.4]},
-    {p:[-1.8,3.4,-2.3],l:[-0.5,4.8,-2.3]},
-    {p:[1.6,3.4,-2.3],l:[11.4,4.7,-4.5]},
-    {p:[5.2,3.4,-3.8],l:[6,4.8,-7.6]},
-    {p:[1.2,3.4,-5.1],l:[1.2,4.8,-6.6]},
-    {p:[1.2,3.4,-6.9],l:[6,4.7,-7.7]},
-    {p:[1.2,3.4,-5.0],l:[10,4.7,-4]},
-    {p:[1.6,3.4,-2.3],l:[-0.5,4.8,-2.3]},
-    {p:[-1.8,3.4,-2.3],l:[-6.8,4.5,-4.6]},
-    {p:[-5.6,3.4,-4.9],l:[-7.5,3.8,-6.2]},
-    {p:[-5.9,3.4,-6.6],l:[-7.5,3.8,-6.2]},
-    {p:[-7.5,3.4,-6.3],l:[-7.5,1,1.5]},
-    {p:[-7.5,1.7,-2.2],l:[-7.5,.8,2]},
-    {p:[-7.5,0,1.0],l:[-7.5,1.6,6]},
-    {p:[-7.5,0,2.9],l:[-2.5,1.7,1.9]},
-    {p:[-4.6,0,3.2],l:[-2.5,1.7,1.9]},
-    {p:[-2.5,0,3.4],l:[-2.5,1.6,-3]},
-    {p:[-2.5,0,0.2],l:[-5.9,1.6,-6.8]},
-    {p:[-2.8,0,-3.6],l:[-10.8,1.6,-6.8]},
-    {p:[-5.9,0,-6.8],l:[-11,1.6,-5.5]},
-    {p:[-10.8,0,-6.8],l:[-12,1.6,-5.5]},
-    {p:[-11.0,0,-5.5],l:[-18,1.6,-6.4]},
-    {p:[-13.6,0,-5.5],l:[-18,1.7,-6.4]},
-    {p:[-17.2,0,-3.4],l:[-18,1.8,-7.6]},
-    {p:[-16.1,0,-0.7],l:[-20.8,1.5,0.2]},
-    {p:[-15.2,0,-3.8],l:[-12,1.6,-5.5]},
-    {p:[-11.0,0,-5.5],l:[3.5,1,-4]},
-    {p:[-10.8,0,-6.8],l:[3.5,.6,-4]},
-    {p:[-5.9,0,-6.8],l:[3.5,.4,-4]},
-    {p:[-1.2,0,-3.4],l:[3.5,-.6,-5]},
-    {p:[1.2,0,-0.4],l:[3.5,-1.4,-7.5]},
-    {p:[3.5,0,-0.1],l:[3.5,-3,-7.8]},
-    {p:[3.5,-1.8,-4.2],l:[3.5,-2.8,-8]},
-    {p:[3.5,-3.6,-6.9],l:[-2,-2.2,-6.5]},
-    {p:[5.6,-3.6,-6.9],l:[9,-2,-4]},
-    {p:[6.4,-3.6,-4.8],l:[9,-2,-4]},
-    {p:[4.8,-3.6,-1.2],l:[4.8,-2,0.9]},
-    {p:[4.8,-3.6,2.4],l:[5,-2.2,4.5]},
-    {p:[1.8,-3.6,5.2],l:[-7,-2,2.5]},
-    {p:[-4.5,-3.6,2.6],l:[-4.5,-2,0.9]},
-    {p:[-4.5,-3.6,-1.4],l:[-7.5,-2.2,-5]},
-    {p:[5.6,-3.6,-1.35],l:[3.5,-2,-4.5]},
-    {p:[5.6,-3.6,-6.9],l:[3.5,-2,-6.9]},
-    {p:[3.5,-3.6,-6.9],l:[3.5,-.5,-0.8]},
-    {p:[3.5,-1.8,-4.2],l:[3.5,1,-0.5]},
-    {p:[3.5,0,-0.1],l:[-2.5,1.7,1.9]},
-    {p:[0.6,0,0.6],l:[-2.5,1.7,1.9]},
-    {p:[-2.5,0,0.3],l:[-2.5,1.6,6]},
-    {p:[-2.5,0,3.6],l:[-7,1.7,9.5]},
-    {p:[-6.8,0,9.2],l:[-10.5,1.4,4.8]}
-  ];
-  var tourSegs=[],tourTotal=0;
-  (function(){
-    for(var i=0;i<TOUR.length-1;i++){
-      var a=TOUR[i].p,b=TOUR[i+1].p;
-      var d=Math.hypot(b[0]-a[0],b[1]-a[1],b[2]-a[2]);
-      var dur=Math.max(1.0,d/2.6);
-      tourSegs.push(dur);tourTotal+=dur;
-    }
-  })();
-  function stopTour(){
-    if(!tourOn)return;tourOn=false;
-    var b=$("ironTourBtn");b.classList.remove("on");b.textContent="▶ جولة في الصالة كاملة";
-  }
-  function startTour(){
-      tourOn=true;tourT=0;
-    var b=$("ironTourBtn");b.classList.add("on");b.textContent="⏸ وقف الجولة";
-  }
-  function tourStep(dt){
-    tourT+=dt;
-    if(tourT>=tourTotal){stopTour();teleport(-6.8,9.2,0,.08);markJump("entrance");return}
-    var t=tourT,i=0;
-    while(i<tourSegs.length-1&&t>tourSegs[i]){t-=tourSegs[i];i++}
-    var f=t/tourSegs[i],e=f*f*(3-2*f);
-    var A=TOUR[i],B=TOUR[i+1];
-    player.x=A.p[0]+(B.p[0]-A.p[0])*e;
-    player.y=A.p[1]+(B.p[1]-A.p[1])*e;
-    player.targetY=player.y;
-    player.z=A.p[2]+(B.p[2]-A.p[2])*e;
-    var lx=A.l[0]+(B.l[0]-A.l[0])*e,ly=A.l[1]+(B.l[1]-A.l[1])*e,lz=A.l[2]+(B.l[2]-A.l[2])*e;
-    var dx=lx-player.x,dy=ly-(player.y+EYE),dz=lz-player.z;
-    player.yaw=Math.atan2(-dx,-dz);
-    player.pitch=Math.max(-.85,Math.min(.85,Math.atan2(dy,Math.hypot(dx,dz))));
-  }
-
-  /* ---------- input: drag look, joystick, keys, picking ---------- */
-  var dragging=null,joyVec={x:0,y:0},keys={};
+  /* ---------- input: drag look, dual analog, arrows/WASD, picking ----------
+     PC: arrow keys (or WASD) walk, mouse drag turns the head.
+     Phone: left analog walks, right analog turns the head.
+     Nothing moves while the fullscreen/landscape gate is closed. */
+  var dragging=null,joyVec={x:0,y:0},lookVec={x:0,y:0},keys={};
   canvas.addEventListener("pointerdown",function(ev){
+    if(!gateOpen)return;
+    if(ev.pointerType==="touch")stage.classList.add("touch");
     dragging={x:ev.clientX,y:ev.clientY,moved:0,t:performance.now()};
     canvas.setPointerCapture(ev.pointerId);
   });
   canvas.addEventListener("pointermove",function(ev){
-    if(!dragging)return;
+    if(!dragging||!gateOpen)return;
     var dx=ev.clientX-dragging.x,dy=ev.clientY-dragging.y;
     dragging.moved+=Math.abs(dx)+Math.abs(dy);
-    if(dragging.moved>6)stopTour();
     player.yaw-=dx*.0042;
     player.pitch=Math.max(-1.05,Math.min(1.05,player.pitch-dy*.0042));
     dragging.x=ev.clientX;dragging.y=ev.clientY;
@@ -4117,38 +4185,44 @@ function init3D(){
     if(!dragging)return;
     var wasClick=dragging.moved<8&&performance.now()-dragging.t<450;
     dragging=null;
-    if(wasClick){
+    if(wasClick&&gateOpen){
       var id=pick(ev);
-      if(id){window.ironSelect(id,false);if(navigator.vibrate)navigator.vibrate(12)}
+      if(id){window.ironSelect(id);if(navigator.vibrate)navigator.vibrate(12)}
     }
   });
   canvas.addEventListener("pointercancel",function(){dragging=null});
-  var joy=$("ironJoy"),knob=$("ironKnob"),joyId=null;
-  function joySet(ev){
-    var r=joy.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;
-    var dx=ev.clientX-cx,dy=ev.clientY-cy,max=r.width/2-14;
-    var len=Math.hypot(dx,dy);
-    if(len>max){dx*=max/len;dy*=max/len}
-    knob.style.transform="translate("+dx+"px,"+dy+"px)";
-    joyVec.x=dx/max;joyVec.y=dy/max;
+  function bindJoy(el,knob,vec){
+    var pid=null;
+    function set(ev){
+      var r=el.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;
+      var dx=ev.clientX-cx,dy=ev.clientY-cy,max=r.width/2-14;
+      var len=Math.hypot(dx,dy);
+      if(len>max){dx*=max/len;dy*=max/len}
+      knob.style.transform="translate("+dx+"px,"+dy+"px)";
+      vec.x=dx/max;vec.y=dy/max;
+    }
+    function end(ev){
+      if(ev.pointerId!==pid)return;pid=null;vec.x=0;vec.y=0;
+      knob.style.transform="";
+    }
+    el.addEventListener("pointerdown",function(ev){
+      if(!gateOpen)return;
+      stage.classList.add("touch");
+      pid=ev.pointerId;el.setPointerCapture(pid);set(ev);ev.preventDefault();
+    });
+    el.addEventListener("pointermove",function(ev){if(ev.pointerId===pid&&gateOpen)set(ev)});
+    el.addEventListener("pointerup",end);
+    el.addEventListener("pointercancel",end);
   }
-  joy.addEventListener("pointerdown",function(ev){
-    joyId=ev.pointerId;joy.setPointerCapture(joyId);stopTour();joySet(ev);ev.preventDefault();
-  });
-  joy.addEventListener("pointermove",function(ev){if(ev.pointerId===joyId)joySet(ev)});
-  function joyEnd(ev){
-    if(ev.pointerId!==joyId)return;joyId=null;joyVec.x=0;joyVec.y=0;
-    knob.style.transform="";
-  }
-  joy.addEventListener("pointerup",joyEnd);
-  joy.addEventListener("pointercancel",joyEnd);
+  bindJoy($("ironJoy"),$("ironKnob"),joyVec);
+  bindJoy($("ironJoyLook"),$("ironKnobLook"),lookVec);
   window.addEventListener("keydown",function(ev){
-    if(!active)return;
+    if(!active||!gateOpen)return;
     var tag=(ev.target&&ev.target.tagName)||"";
     if(tag==="INPUT"||tag==="TEXTAREA"||tag==="SELECT")return;
     var k=ev.key.toLowerCase();
     if(["w","a","s","d","arrowup","arrowdown","arrowleft","arrowright"].indexOf(k)>=0){
-      keys[k]=true;stopTour();ev.preventDefault();
+      keys[k]=true;ev.preventDefault();
     }
     if(k==="shift")keys.shift=true;
   });
@@ -4221,14 +4295,13 @@ function init3D(){
   if(window.ResizeObserver)new ResizeObserver(resize).observe(stage);
   window.addEventListener("resize",resize);
   resize();updateZone(true);
-  $("ironJoy").classList.add("on");
   $("ironCross").style.display="block";
 
   /* render loop */
   var clock=new THREE.Clock(),firstFrame=true,lastW=0,lastH=0,lastFrame=0,mapTick=0;
   function loop(now){
     requestAnimationFrame(loop);
-    if(!active)return;
+    if(!active||!gateOpen)return;
     if(now&&now-lastFrame<(software?700:16))return;
     lastFrame=now||performance.now();
     if(stage.clientWidth!==lastW||stage.clientHeight!==lastH){
@@ -4236,8 +4309,11 @@ function init3D(){
     }
     var dt=Math.min(clock.getDelta(),.05),t=clock.elapsedTime;
     {
-      if(tourOn)tourStep(dt);
-      else{
+      {
+        if(Math.abs(lookVec.x)>.04||Math.abs(lookVec.y)>.04){
+          player.yaw-=lookVec.x*dt*2.3;
+          player.pitch=Math.max(-1.05,Math.min(1.05,player.pitch-lookVec.y*dt*1.7));
+        }
         var fwd=-joyVec.y,str=joyVec.x;
         if(keys.w||keys.arrowup)fwd+=1;
         if(keys.s||keys.arrowdown)fwd-=1;
@@ -4297,22 +4373,23 @@ function init3D(){
   loop();
 
   api={
-    jump:jump,
-    tour:function(){tourOn?stopTour():startTour()},
-    reset:function(){teleport(-6.8,9.2,0,-1.05)},
+    reset:function(){teleport(-6.8,9.2,0,.18)},
     /* step forward/back on the floor — never a camera zoom or flight */
     zoom:function(f){
-      stopTour();
+      if(!gateOpen)return;
       var dir=f<1?1:-1,fx=-Math.sin(player.yaw),fz=-Math.cos(player.yaw);
       movePlayer(fx*dir*1.15,fz*dir*1.15);
     },
-    flyToEq:flyToEq,
     syncStatus:syncStatus,
-    select:function(id,fly){placeSelection(id);if(fly)flyToEq(id)},
+    select:function(id){placeSelection(id)},
+    stopInput:function(){
+      keys={};joyVec.x=0;joyVec.y=0;lookVec.x=0;lookVec.y=0;dragging=null;
+      var k1=$("ironKnob"),k2=$("ironKnobLook");
+      if(k1)k1.style.transform="";if(k2)k2.style.transform="";
+    },
     refresh:function(){resize();markerEls={};updateZone(true);drawMinimap()}
   };
   window.__iron3d=api;
-  if(pendingJump){jump(pendingJump);pendingJump=null}
 }
 
 /* ---------- wiring ---------- */
@@ -4333,14 +4410,9 @@ window.ironOnView=function(v){
   active=(v==="ironverse");
   if(active){
     initUI();
-    /* let the view lay out before measuring the stage */
-    requestAnimationFrame(function(){
-      try{init3D()}catch(err){
-        var l=$("ironLoading");
-        if(l)l.innerHTML="<div><b>تعذر تحميل العرض ثلاثي الأبعاد</b><span>الأجهزة والحالة ديالها باينة في اللائحة لتحت</span></div>";
-      }
-      if(window.__iron3d)window.__iron3d.refresh();
-    });
-  }
+    /* the 3D itself starts only once the gate opens: fullscreen
+       on PC, fullscreen + landscape on a phone */
+    requestAnimationFrame(updateGate);
+  }else if(api)api.stopInput();
 };
 })();

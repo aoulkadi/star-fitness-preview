@@ -816,6 +816,7 @@ function go(v){
   document.querySelectorAll("[data-v]").forEach(b=>b.classList.toggle("on",b.dataset.v===v));
   window.scrollTo({top:0,behavior:reduced?"auto":"smooth"});vibrate(10);
   if(v==="member")renderMember();if(v==="door")renderDoor();if(v==="owner")renderOwner();if(v==="home")renderHome();
+  if(typeof ironOnView==="function")ironOnView(v);
   observeReveals();
 }
 
@@ -846,11 +847,11 @@ function bookFromHome(id){
 /* ================= home ================= */
 $("mq").innerHTML=["STAR FITNESS TWO ★","ELEVATE","BOXING","كونكيدو","CALISTHENICS","NO CARD — JUST QR","عين تاوجدات"].map(t=>`<span>${t}</span>`).join("");
 const SPACES=[
- {img:"assets/images/photo-09.jpg",tag:"الماكينات",h:"الماكينات والأوزان",p:"بلاصة الحديد والماكينات للتمرين ديالك"},
- {img:"assets/images/photo-10.webp",tag:"Boxing",h:"حصص الملاكمة",p:"الصغار والكبار — الثلاثاء، الخميس والسبت، من 19:30 حتى 22:00"},
- {img:"assets/images/photo-11.jpg",tag:"كونكيدو",h:"حصص الكونكيدو",p:"الصغار والكبار — الاثنين، الأربعاء والجمعة، من 19:00 حتى 21:00"},
- {img:"assets/images/photo-12.jpg",tag:"Calisthenics",h:"فضاء الكاليستينيكس",p:"Pull-ups و Dips وتمرين كامل للجسم"}];
-$("spaces").innerHTML=SPACES.map(s=>`<article class="space" style="background-image:url('${s.img}')"><img src="${s.img}" alt="${s.h}" loading="eager" decoding="async" onerror="this.onerror=null;this.src=\'assets/images/photo-13.jpg\'"><div class="cap"><span class="chip red">${s.tag}</span><h3>${s.h}</h3><p>${s.p}</p></div></article>`).join("");
+ {img:"assets/images/photo-08.jpg",tag:"الماكينات",h:"الماكينات والأوزان",p:"بلاصة الحديد والماكينات للتمرين ديالك"},
+ {img:"assets/images/photo-09.webp",tag:"Boxing",h:"حصص الملاكمة",p:"الصغار والكبار — الثلاثاء، الخميس والسبت، من 19:30 حتى 22:00"},
+ {img:"assets/images/photo-10.jpg",tag:"كونكيدو",h:"حصص الكونكيدو",p:"الصغار والكبار — الاثنين، الأربعاء والجمعة، من 19:00 حتى 21:00"},
+ {img:"assets/images/photo-11.jpg",tag:"Calisthenics",h:"فضاء الكاليستينيكس",p:"Pull-ups و Dips وتمرين كامل للجسم"}];
+$("spaces").innerHTML=SPACES.map(s=>`<article class="space" style="background-image:url('${s.img}')"><img src="${s.img}" alt="${s.h}" loading="eager" decoding="async" onerror="this.onerror=null;this.src=\'assets/images/photo-12.jpg\'"><div class="cap"><span class="chip red">${s.tag}</span><h3>${s.h}</h3><p>${s.p}</p></div></article>`).join("");
 document.querySelectorAll(".space").forEach(card=>{
   card.addEventListener("pointermove",e=>{if(reduced)return;const r=card.getBoundingClientRect();
     card.style.transform=`perspective(900px) rotateY(${((e.clientX-r.left)/r.width-.5)*-7}deg) rotateX(${((e.clientY-r.top)/r.height-.5)*7}deg)`});
@@ -871,13 +872,13 @@ function renderHome(){
   document.querySelectorAll("[data-count]").forEach(el=>countUp(el,+el.dataset.count,""));
   const monthly=(S.prices.find(p=>p.hot)||S.prices[0]||{amount:250}).amount;
   $("priceCards").innerHTML=S.prices.map((p,i)=>{
-    const is3=p.per.includes("3"),saving=is3?monthly*3-p.amount:0,img=["assets/images/photo-14.jpg","assets/images/photo-15.jpg","assets/images/photo-16.jpg"][i%3];
+    const is3=p.per.includes("3"),saving=is3?monthly*3-p.amount:0,img=["assets/images/photo-13.jpg","assets/images/photo-14.jpg","assets/images/photo-15.jpg"][i%3];
     return `<div class="price reveal in ${p.hot?"hot":""}">${p.hot?'<span class="badge-hot">ثمن تجريبي ★</span>':""}
     <h3 style="margin:0 0 10px">${esc(p.name)}</h3>
     <div class="amt-row"><span class="amt num">${p.amount}</span><b>درهم</b><span style="color:var(--mut)">${esc(p.per.replace("/ شهر","في الشهر").replace("/ 3 شهور","ديال 3 شهور"))}</span></div>
     ${is3?`<p class="cash-note" style="margin:10px 0 0">يعني ${Math.round(p.amount/3)} درهم في الشهر بالثمن التجريبي.</p>`:""}
     <ul>${p.feats.map(f=>`<li>${esc(f)}</li>`).join("")}</ul>
-    <img class="plan-img" src="${img}" alt="${esc(p.name)}" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='assets/images/photo-17.jpg'"></div>`}).join("");
+    <img class="plan-img" src="${img}" alt="${esc(p.name)}" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='assets/images/photo-16.jpg'"></div>`}).join("");
   $("homeClasses").innerHTML=S.classes.map(c=>{
     const left=Math.max(0,c.cap-c.booked.length),mine=hasAccess()&&c.booked.includes(me().name);
     return `<div class="row-item"><div class="avatar"><span class="glove" aria-hidden="true">★</span></div>
@@ -1917,3 +1918,949 @@ function resetDemo(){if(!ownerOnly())return;
 /* ================= init ================= */
 renderHome();observeReveals();initAuth();
 document.querySelectorAll('[data-v="home"]').forEach(b=>b.classList.add("on"));
+
+
+/* ================= IRONVERSE — Digital Twin =================
+   Interactive 3D twin of the gym: orbit / inside-360 / top views,
+   clickable equipment with target muscles, occupancy estimate by
+   time of day (preview model until QR door data is connected). */
+(function(){
+"use strict";
+var $=function(id){return document.getElementById(id)};
+var reduced=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/* ---------- equipment catalogue ---------- */
+var EQ=[
+{id:"treadmill",name:"أجهزة الجري",en:"TREADMILL",zone:"بلاصة الكارديو",cat:["cardio","legs"],units:4,pop:.95,pos:[-6.8,-6],ry:0,r:4.6,pose:"run",
+ offs:[[-3.9,0],[-1.3,0],[1.3,0],[3.9,0]],muscles:["quads","calves","glutes","heart"],muscleAr:["الفخذ الأمامي","السمانة","الأرداف","القلب والتحمل"],
+ desc:"جري ولا مشي سريع بانحدار قابل للتعديل. أحسن بداية للتسخين ولا حصة كارديو كاملة لحرق الدهون.",tip:"ابدأ بـ5 دقائق مشي، وزيد السرعة بالتدريج. الانحدار الخفيف كيخدم الأرداف والسمانة كتر.",alt:"bike",sets:"20–40 دقيقة"},
+{id:"bike",name:"الدراجات الثابتة",en:"SPIN BIKE",zone:"بلاصة الكارديو",cat:["cardio","legs"],units:3,pop:.7,pos:[3.2,-6.2],ry:0,r:3.2,pose:"bike",
+ offs:[[-2,0],[0,0],[2,0]],muscles:["quads","hamstrings","calves","heart"],muscleAr:["الفخذ الأمامي","الفخذ الخلفي","السمانة","القلب والتحمل"],
+ desc:"كارديو بلا ضغط على الركب. المقاومة كتتبدل من خفيفة للتسخين حتى ثقيلة لحصة قوية.",tip:"عدّل الكرسي حتى تكون الركبة مثنية شوية في أسفل الدواسة، وحافظ على إيقاع ثابت.",alt:"treadmill",sets:"15–30 دقيقة"},
+{id:"bench",name:"بنش برس",en:"BENCH PRESS",zone:"بلاصة الحديد",cat:["chest","arms"],units:2,pop:1,pos:[-6.2,0.2],ry:0,r:3.1,pose:"bench",
+ offs:[[-1.7,0],[1.7,0]],muscles:["chest","shoulders","triceps"],muscleAr:["الصدر","الكتف الأمامي","الترايسبس"],
+ desc:"التمرين الأساسي لبناء الصدر والقوة ديال الجزء العلوي كامل، بالبار والأوزان الحرة.",tip:"رجليك ثابتين في الأرض، ظهرك مشدود، والبار كينزل لوسط الصدر. خدم مع صاحبك في الأوزان الثقيلة.",alt:"pecdeck",sets:"4 مجموعات × 8–12"},
+{id:"dumbbell",name:"الأوزان الحرة",en:"DUMBBELLS",zone:"بلاصة الحديد",cat:["arms","chest","back"],units:6,pop:.85,pos:[-10.6,3.4],ry:Math.PI/2,r:3.4,pose:"stand",
+ offs:[[-2.6,.9],[-1.6,.9],[-.5,.9],[.6,.9],[1.7,.9],[2.7,.9]],muscles:["biceps","shoulders","forearms","chest"],muscleAr:["البايسبس","الأكتاف","الساعد","الصدر"],
+ desc:"صف كامل ديال الدمبلز من الخفيف حتى الثقيل: بايسبس، أكتاف، صدر، وظهر — كلشي بوزن حر.",tip:"اختر وزن تقدر تكمل بيه آخر تكرار بصعوبة وبشكل صحيح، ماشي وزن كيهزك هو.",alt:"cable",sets:"3–4 مجموعات × 10–15"},
+{id:"lat",name:"سحب الظهر",en:"LAT PULLDOWN",zone:"بلاصة الماكينات",cat:["back","arms"],units:2,pop:.9,pos:[-1.8,-2.4],ry:0,r:2.9,pose:"sit",
+ offs:[[-1.4,0],[1.4,0]],muscles:["lats","biceps","traps"],muscleAr:["الظهر العريض","البايسبس","الترابيس"],
+ desc:"كيبني عرض الظهر وكيعطي شكل V. البديل المثالي للعقلة للمبتدئين والمتقدمين بجوج.",tip:"اسحب البار لأعلى الصدر واعصر لوحي الكتف، وما تخليش الوزن يجرك لفوق في الرجوع.",alt:"cali",sets:"4 مجموعات × 10–12"},
+{id:"cable",name:"الكابل كروس",en:"CABLE CROSSOVER",zone:"بلاصة الماكينات",cat:["chest","arms","back"],units:1,pop:.75,pos:[2.2,-2.2],ry:0,r:2.6,pose:"stand",
+ offs:[[0,.9]],muscles:["chest","shoulders","triceps","biceps"],muscleAr:["الصدر","الأكتاف","الترايسبس","البايسبس"],
+ desc:"جهاز واحد بعشرات التمارين: صدر، ترايسبس، بايسبس، وأكتاف — بتوتر ثابت في الحركة كاملة.",tip:"خطوة صغيرة للقدام، صدرك مفتوح، واعصر العضلة ثانية وحدة في آخر كل تكرار.",alt:"dumbbell",sets:"3 مجموعات × 12–15"},
+{id:"pecdeck",name:"جهاز الصدر",en:"PEC DECK",zone:"بلاصة الماكينات",cat:["chest"],units:1,pop:.65,pos:[5.6,-2.4],ry:0,r:1.9,pose:"sit",
+ offs:[[0,.4]],muscles:["chest","shoulders"],muscleAr:["الصدر","الكتف الأمامي"],
+ desc:"كيعزل عضلة الصدر بلا ما تحتاج توازن البار — مثالي باش تسالي حصة الصدر بعصر كامل.",tip:"ظهرك لاصق في الكرسي، واجمع يديك قدامك ببطء واعصر الصدر في الوسط.",alt:"bench",sets:"3 مجموعات × 12–15"},
+{id:"squat",name:"سكوات راك",en:"SQUAT RACK",zone:"بلاصة القوة",cat:["legs"],units:2,pop:.95,pos:[-3.4,4.2],ry:0,r:3.4,pose:"squat",
+ offs:[[-1.9,0],[1.9,0]],muscles:["quads","glutes","hamstrings","abs"],muscleAr:["الفخذ الأمامي","الأرداف","الفخذ الخلفي","البطن والثبات"],
+ desc:"ملك تمارين الرجلين: قوة، حجم، وثبات للجسم كامل داخل راك آمن بقضبان حماية.",tip:"صدرك مرفوع، ركبك في اتجاه صباع رجليك، وانزل حتى يولي الفخذ موازي للأرض.",alt:"legpress",sets:"4 مجموعات × 6–10"},
+{id:"legpress",name:"دفع الرجلين",en:"LEG PRESS",zone:"بلاصة القوة",cat:["legs"],units:2,pop:.8,pos:[1.2,4.4],ry:0,r:3.1,pose:"legpress",
+ offs:[[-1.5,0],[1.5,0]],muscles:["quads","glutes","hamstrings"],muscleAr:["الفخذ الأمامي","الأرداف","الفخذ الخلفي"],
+ desc:"أوزان ثقيلة للرجلين بلا ضغط على أسفل الظهر. بلاصة الرجلين في المنصة كتبدل العضلة المستهدفة.",tip:"ما تقفلش ركبك في الأعلى، وخلي أسفل ظهرك لاصق في الكرسي طوال الحركة.",alt:"squat",sets:"4 مجموعات × 10–12"},
+{id:"deadlift",name:"منصة الديدليفت",en:"DEADLIFT PLATFORM",zone:"بلاصة القوة",cat:["back","legs"],units:2,pop:.7,pos:[5.2,4.6],ry:0,r:2.9,pose:"deadlift",
+ offs:[[-1.3,0],[1.3,0]],muscles:["glutes","hamstrings","lats","traps","forearms"],muscleAr:["الأرداف","الفخذ الخلفي","الظهر","الترابيس","الساعد والقبضة"],
+ desc:"أقوى تمرين للجسم كامل: ظهر، أرداف، ورجلين في حركة وحدة على منصة مخصصة.",tip:"ظهرك مستقيم، البار قريب من ساقيك، وادفع الأرض برجليك ماشي تجر بظهرك.",alt:"squat",sets:"4 مجموعات × 5–8"},
+{id:"boxing",name:"أكياس الملاكمة",en:"BOXING BAGS",zone:"بلاصة الملاكمة",cat:["boxing","cardio"],units:3,pop:.8,pos:[9.8,-2.2],ry:-Math.PI/2,r:3.6,pose:"punch",
+ offs:[[-2.8,-1],[0,-1],[2.8,-1]],muscles:["shoulders","abs","calves","heart"],muscleAr:["الأكتاف","البطن والخصر","السمانة","القلب والتحمل"],
+ desc:"أكياس ثقيلة للملاكمة والكونكيدو: قوة، سرعة، وتحمل — وحصص مؤطرة للصغار والكبار.",tip:"يديك ديما حدا وجهك، دور من الخصر مع كل ضربة، وابقى خفيف على صباع رجليك.",alt:"cali",sets:"جولات 3 دقائق"},
+{id:"cali",name:"فضاء الكاليستينيكس",en:"CALISTHENICS RIG",zone:"بلاصة الملاكمة",cat:["back","arms","boxing"],units:3,pop:.6,pos:[9.4,4.8],ry:0,r:3.1,pose:"pullup",
+ offs:[[-1.7,0],[0,0],[1.7,0]],muscles:["lats","biceps","abs","shoulders"],muscleAr:["الظهر العريض","البايسبس","البطن","الأكتاف"],
+ desc:"عقلة، ديبس، وتمرين بوزن الجسم كامل: قوة حقيقية وتحكم في الجسم بلا ماكينات.",tip:"ابدأ بمساعدة ولا نزول بطيء إلا كانت العقلة الكاملة صعيبة، وزيد تكرار كل أسبوع.",alt:"lat",sets:"4 مجموعات × أقصى تكرار"}
+];
+var byId={};EQ.forEach(function(e){byId[e.id]=e});
+
+/* ---------- occupancy model ---------- */
+var CURVE=[.12,.28,.42,.35,.22,.16,.18,.26,.24,.30,.44,.66,.90,.95,.80,.52,.24]; /* 06..22 */
+var CAP=48;
+function fracAt(mins){
+  var h=Math.max(6,Math.min(22,mins/60)),i=Math.floor(h)-6,f=h-Math.floor(h);
+  if(i>=CURVE.length-1)return CURVE[CURVE.length-1];
+  return CURVE[i]+(CURVE[i+1]-CURVE[i])*f;
+}
+function hash(s){var x=2166136261;for(var i=0;i<s.length;i++){x^=s.charCodeAt(i);x=Math.imul(x,16777619)}return ((x>>>0)%10000)/10000}
+var state={live:true,mins:0,people:0,frac:0,sel:"bench",filter:"all",status:{}};
+function computeSim(mins){
+  var bucket=Math.floor(mins/20),frac=fracAt(mins);
+  var noise=(hash("people"+bucket)-.5)*.07;
+  state.frac=Math.max(.03,Math.min(.98,frac+noise));
+  state.people=Math.max(2,Math.round(CAP*state.frac));
+  EQ.forEach(function(e){
+    var p=Math.max(0,Math.min(.97,state.frac*e.pop*1.12));
+    var exp=p*e.units,base=Math.floor(exp),extra=hash(e.id+bucket)<(exp-base)?1:0;
+    var busy=Math.min(e.units,base+extra);
+    if(state.frac<.2&&busy===e.units&&e.units>1)busy=e.units-1;
+    var st=busy===0?"free":(busy>=e.units?"busy":"part");
+    var wait=st==="busy"?Math.round(5+hash("w"+e.id+bucket)*9):0;
+    state.status[e.id]={busy:busy,free:e.units-busy,st:st,wait:wait};
+  });
+}
+function fmtClock(mins){var h=Math.floor(mins/60),m=Math.floor(mins%60);return (h<10?"0":"")+h+":"+(m<10?"0":"")+m}
+function statusText(e){
+  var s=state.status[e.id];if(!s)return"";
+  if(s.st==="free")return e.units>1?"خاوي — "+s.free+" من "+e.units+" بلايص متاحة":"خاوي — تقدر تبدا دابا";
+  if(s.st==="part")return "باقية "+(s.free===1?"بلاصة وحدة":s.free+" بلايص")+" من "+e.units;
+  return "مشغول كامل — الانتظار التقديري "+s.wait+" دقائق";
+}
+function statusShort(e){var s=state.status[e.id];return s.st==="free"?"خاوي دابا":s.st==="part"?"باقية بلاصة":"مشغول"}
+
+/* ---------- muscle diagram ---------- */
+function muscleSVG(active){
+  function F(k){return active.indexOf(k)>=0?"#f0c800":"#2e2e35"}
+  function S(k){return active.indexOf(k)>=0?"#ffe27a":"#4a4a52"}
+  function el(k,shape){return shape.replace("FILL",F(k)).replace("STR",S(k))}
+  var h='<svg class="muscle-svg" viewBox="0 0 130 124" role="img" aria-label="العضلات المستهدفة">';
+  /* front */
+  h+='<circle cx="30" cy="10" r="7" fill="#26262c" stroke="#4a4a52"/>';
+  h+='<path d="M18 20 Q30 15 42 20 L40 58 Q30 63 20 58 Z" fill="#222228" stroke="#4a4a52"/>';
+  h+=el("shoulders",'<circle cx="15" cy="24" r="6" fill="FILL" stroke="STR"/>');
+  h+=el("shoulders",'<circle cx="45" cy="24" r="6" fill="FILL" stroke="STR"/>');
+  h+=el("chest",'<ellipse cx="24" cy="31" rx="7" ry="5" fill="FILL" stroke="STR"/>');
+  h+=el("chest",'<ellipse cx="36" cy="31" rx="7" ry="5" fill="FILL" stroke="STR"/>');
+  if(active.indexOf("heart")>=0)h+='<circle cx="30" cy="31" r="4" fill="#e10600" stroke="#ffb3ae"/>';
+  h+=el("biceps",'<ellipse cx="12" cy="39" rx="4.5" ry="8" fill="FILL" stroke="STR" transform="rotate(8 12 39)"/>');
+  h+=el("biceps",'<ellipse cx="48" cy="39" rx="4.5" ry="8" fill="FILL" stroke="STR" transform="rotate(-8 48 39)"/>');
+  h+=el("forearms",'<ellipse cx="10" cy="55" rx="3.5" ry="8" fill="FILL" stroke="STR" transform="rotate(6 10 55)"/>');
+  h+=el("forearms",'<ellipse cx="50" cy="55" rx="3.5" ry="8" fill="FILL" stroke="STR" transform="rotate(-6 50 55)"/>');
+  h+=el("abs",'<rect x="24" y="40" width="12" height="17" rx="3" fill="FILL" stroke="STR"/>');
+  h+=el("quads",'<ellipse cx="23" cy="75" rx="6" ry="13" fill="FILL" stroke="STR"/>');
+  h+=el("quads",'<ellipse cx="37" cy="75" rx="6" ry="13" fill="FILL" stroke="STR"/>');
+  h+=el("calves",'<ellipse cx="23" cy="101" rx="4.5" ry="10" fill="FILL" stroke="STR"/>');
+  h+=el("calves",'<ellipse cx="37" cy="101" rx="4.5" ry="10" fill="FILL" stroke="STR"/>');
+  h+='<text x="30" y="121" text-anchor="middle">من القدام</text>';
+  /* back */
+  h+='<circle cx="100" cy="10" r="7" fill="#26262c" stroke="#4a4a52"/>';
+  h+='<path d="M88 20 Q100 15 112 20 L110 58 Q100 63 90 58 Z" fill="#222228" stroke="#4a4a52"/>';
+  h+=el("traps",'<path d="M90 20 L110 20 L100 34 Z" fill="FILL" stroke="STR"/>');
+  h+=el("lats",'<path d="M89 30 L98 36 L95 56 L90 52 Z" fill="FILL" stroke="STR"/>');
+  h+=el("lats",'<path d="M111 30 L102 36 L105 56 L110 52 Z" fill="FILL" stroke="STR"/>');
+  h+=el("shoulders",'<circle cx="85" cy="24" r="6" fill="FILL" stroke="STR"/>');
+  h+=el("shoulders",'<circle cx="115" cy="24" r="6" fill="FILL" stroke="STR"/>');
+  h+=el("triceps",'<ellipse cx="82" cy="39" rx="4.5" ry="8" fill="FILL" stroke="STR" transform="rotate(8 82 39)"/>');
+  h+=el("triceps",'<ellipse cx="118" cy="39" rx="4.5" ry="8" fill="FILL" stroke="STR" transform="rotate(-8 118 39)"/>');
+  h+=el("forearms",'<ellipse cx="80" cy="55" rx="3.5" ry="8" fill="FILL" stroke="STR" transform="rotate(6 80 55)"/>');
+  h+=el("forearms",'<ellipse cx="120" cy="55" rx="3.5" ry="8" fill="FILL" stroke="STR" transform="rotate(-6 120 55)"/>');
+  h+=el("glutes",'<ellipse cx="94" cy="63" rx="6" ry="5.5" fill="FILL" stroke="STR"/>');
+  h+=el("glutes",'<ellipse cx="106" cy="63" rx="6" ry="5.5" fill="FILL" stroke="STR"/>');
+  h+=el("hamstrings",'<ellipse cx="93" cy="80" rx="5.5" ry="11" fill="FILL" stroke="STR"/>');
+  h+=el("hamstrings",'<ellipse cx="107" cy="80" rx="5.5" ry="11" fill="FILL" stroke="STR"/>');
+  h+=el("calves",'<ellipse cx="93" cy="103" rx="4.5" ry="9" fill="FILL" stroke="STR"/>');
+  h+=el("calves",'<ellipse cx="107" cy="103" rx="4.5" ry="9" fill="FILL" stroke="STR"/>');
+  h+='<text x="100" y="121" text-anchor="middle">من الخلف</text></svg>';
+  return h;
+}
+
+/* ---------- UI rendering ---------- */
+function renderStats(){
+  var freeUnits=0,total=0,busyEq=0;
+  EQ.forEach(function(e){var s=state.status[e.id];freeUnits+=s.free;total+=e.units;if(s.st==="busy")busyEq++});
+  var pct=Math.round(state.frac*100);
+  var mood=pct<35?"الصالة خاوية — أحسن وقت للتمرين":pct<65?"ازدحام متوسط — غادي تلقى بلاصتك":"وقت الذروة — الصبر شوية على الأجهزة";
+  $("ironStats").innerHTML=
+   '<div class="iron-stat"><b>'+state.people+' <small>شخص</small></b><span>داخل الصالة '+(state.live?"دابا":"في "+fmtClock(state.mins))+' — تقدير</span></div>'
+  +'<div class="iron-stat"><b>'+pct+'<small>%</small></b><span>'+mood+'</span><div class="iron-bar"><i style="width:'+pct+'%"></i></div></div>'
+  +'<div class="iron-stat"><b>'+freeUnits+' <small>من '+total+'</small></b><span>بلاصة تمرين خاوية في هاد اللحظة</span></div>'
+  +'<div class="iron-stat"><b dir="ltr">10:00–13:00</b><span>أخلى فترة في النهار — بلا انتظار</span></div>';
+  $("ironClock").textContent=fmtClock(state.mins);
+  var chip=$("ironLiveChip");
+  chip.classList.toggle("preview",!state.live);
+  $("ironLiveTxt").textContent=state.live?("تقدير مباشر · "+fmtClock(state.mins)):("معاينة · "+fmtClock(state.mins));
+  $("ironNowBtn").style.visibility=state.live?"hidden":"visible";
+}
+function renderPanel(){
+  var e=byId[state.sel],s=state.status[e.id],alt=byId[e.alt];
+  $("ironPanel").innerHTML=
+   '<div class="zone-line"><span class="chip red">'+e.zone+'</span><span class="chip">'+e.sets+'</span></div>'
+  +'<h3>'+e.name+'</h3><div class="en-name">'+e.en+'</div>'
+  +'<div class="iron-status '+s.st+'"><span class="dot"></span><div><b>'+statusShort(e)+'</b><span>'+statusText(e)+'</span></div></div>'
+  +'<p class="iron-desc">'+e.desc+'</p>'
+  +'<h4>العضلات المستهدفة</h4><div class="muscle-wrap">'+muscleSVG(e.muscles)
+  +'<div class="muscle-chips">'+e.muscleAr.map(function(m){return '<span class="chip">'+m+'</span>'}).join("")+'</div></div>'
+  +'<h4>نصيحة الشكل الصحيح</h4><div class="iron-tip">'+e.tip+'</div>'
+  +'<div class="actions"><button type="button" class="btn" onclick="ironFlyTo(\''+e.id+'\')">قرّب الكاميرا ليه</button>'
+  +'<button type="button" class="btn ghost" onclick="ironSelect(\''+alt.id+'\',true)">البديل: '+alt.name+'</button></div>';
+}
+var FILTERS=[["all","الكل"],["free","خاوي دابا"],["chest","الصدر"],["back","الظهر"],["legs","الرجلين"],["arms","الذراعين"],["cardio","الكارديو"],["boxing","الملاكمة"]];
+function renderFilters(){
+  $("ironFilters").innerHTML=FILTERS.map(function(f){
+    return '<button type="button" class="'+(state.filter===f[0]?"on":"")+'" aria-pressed="'+(state.filter===f[0])+'" onclick="ironFilter(\''+f[0]+'\')">'+f[1]+'</button>';
+  }).join("");
+}
+function renderGrid(){
+  var list=EQ.filter(function(e){
+    if(state.filter==="all")return true;
+    if(state.filter==="free")return state.status[e.id].st!=="busy";
+    return e.cat.indexOf(state.filter)>=0;
+  });
+  $("ironEqGrid").innerHTML=list.length?list.map(function(e){
+    var s=state.status[e.id];
+    return '<button type="button" class="iron-eq'+(state.sel===e.id?" sel":"")+'" onclick="ironSelect(\''+e.id+'\',true)">'
+    +'<span class="top"><span><h4>'+e.name+'</h4><span class="en">'+e.en+'</span></span><span class="chip">'+e.zone.replace("بلاصة ","")+'</span></span>'
+    +'<p>'+e.muscleAr.slice(0,3).join(" · ")+'</p>'
+    +'<span class="foot"><span class="st-pill '+s.st+'"><i></i>'+statusShort(e)+(e.units>1?" · "+s.free+"/"+e.units:"")+'</span><span class="go3d">شوفو في الصالة 3D ←</span></span></button>';
+  }).join(""):'<p class="sub">ما كاين حتى جهاز خاوي في هاد الوقت — جرّب وقت آخر من الشريط الفوق.</p>';
+}
+function renderChart(){
+  var selH=Math.floor(state.mins/60);
+  $("ironChart").innerHTML=CURVE.map(function(f,i){
+    var h=6+i,cls=f<.35?"low":f<.75?"mid":"high";
+    return '<button type="button" class="'+(h===selH?"sel":"")+'" aria-label="معاينة الساعة '+h+'" onclick="ironPreviewHour('+h+')">'
+    +'<span class="bar '+cls+'" style="height:'+Math.round(14+f*86)+'%"></span><span class="hr">'+(h<10?"0":"")+h+'</span></button>';
+  }).join("");
+  $("ironQuiet").innerHTML=
+   '<div class="q"><b dir="ltr">10:00 — 13:00</b><span>أخلى فترة: الأجهزة كاملة تقريباً خاوية، بلا انتظار.</span></div>'
+  +'<div class="q"><b dir="ltr">14:00 — 15:30</b><span>هدوء مزيان قبل زحام العشية — وقت مثالي للرجلين.</span></div>'
+  +'<div class="q peak"><b dir="ltr">18:00 — 20:00</b><span>وقت الذروة: الصالة عامرة والأجهزة المطلوبة كتستنى.</span></div>';
+}
+function renderMarkers(){
+  $("ironMarkers").innerHTML=EQ.map(function(e){
+    var s=state.status[e.id];
+    return '<button type="button" class="iron-marker '+s.st+(state.sel===e.id?" sel":"")+'" data-mk="'+e.id+'" aria-label="'+e.name+' — '+statusShort(e)+'" onclick="ironSelect(\''+e.id+'\',false)"><span class="tag">'+e.name+' · '+statusShort(e)+'</span><span class="pin"></span></button>';
+  }).join("");
+}
+function updateSim(mins){
+  state.mins=mins;computeSim(mins);
+  renderStats();renderPanel();renderGrid();renderChart();renderMarkers();
+  if(window.__iron3d)window.__iron3d.syncStatus();
+}
+window.ironFilter=function(f){state.filter=f;renderFilters();renderGrid()};
+window.ironPreviewHour=function(h){state.live=false;$("ironSlider").value=h*60;updateSim(h*60)};
+window.ironNow=function(){state.live=true;var d=new Date();var m=d.getHours()*60+d.getMinutes();$("ironSlider").value=Math.max(360,Math.min(1320,m));updateSim(m)};
+window.ironSelect=function(id,fly){
+  state.sel=id;renderPanel();renderGrid();renderMarkers();
+  if(window.__iron3d)window.__iron3d.select(id,fly);
+  if(fly)$("ironStage").scrollIntoView({behavior:reduced?"auto":"smooth",block:"center"});
+};
+
+/* ================= 3D scene ================= */
+var inited=false,active=false;
+function init3D(){
+  if(inited||!window.THREE)return;
+  inited=true;
+  var stage=$("ironStage"),canvas=$("ironCanvas");
+  var renderer;
+  try{renderer=new THREE.WebGLRenderer({canvas:canvas,antialias:true})}catch(err){
+    $("ironLoading").innerHTML="<div><b>المتصفح ما دعمش 3D</b><span>الأجهزة والحالة ديالها باينة في اللائحة لتحت</span></div>";return;
+  }
+  var gl=renderer.getContext(),dbg=gl.getExtension("WEBGL_debug_renderer_info");
+  var gpuName=dbg?String(gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL)):"";
+  var software=/swiftshader|llvmpipe|software/i.test(gpuName);
+  renderer.setPixelRatio(software?.65:Math.min(window.devicePixelRatio||1,1.6));
+  renderer.shadowMap.enabled=!software;renderer.shadowMap.type=THREE.PCFShadowMap;
+  renderer.shadowMap.autoUpdate=false;
+  renderer.outputColorSpace=THREE.SRGBColorSpace;
+  renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;
+  var scene=new THREE.Scene();
+  scene.background=new THREE.Color(0x070708);
+  scene.fog=new THREE.Fog(0x070708,34,72);
+  var camera=new THREE.PerspectiveCamera(42,1,.1,140);
+  if(!software&&THREE.RoomEnvironment){
+    var pmrem=new THREE.PMREMGenerator(renderer);
+    scene.environment=pmrem.fromScene(new THREE.RoomEnvironment(),.04).texture;
+  }
+
+  /* lights */
+  scene.add(new THREE.HemisphereLight(0xfff3d6,0x141416,.75));
+  var key=new THREE.DirectionalLight(0xffffff,2.1);
+  key.position.set(14,20,10);key.castShadow=true;
+  key.shadow.mapSize.set(1024,1024);
+  key.shadow.camera.left=-17;key.shadow.camera.right=17;key.shadow.camera.top=15;key.shadow.camera.bottom=-15;
+  key.shadow.camera.far=55;key.shadow.bias=-.0004;
+  scene.add(key);
+  var goldGlow=new THREE.PointLight(0xf0c800,60,26,1.8);goldGlow.position.set(0,4.6,1);scene.add(goldGlow);
+  var fill=new THREE.PointLight(0xbfd4ff,26,34,1.9);fill.position.set(-9,4.4,7);scene.add(fill);
+
+  /* materials */
+  function std(c,r,m,extra){var o={color:c,roughness:r,metalness:m};if(extra)for(var k in extra)o[k]=extra[k];return new THREE.MeshStandardMaterial(o)}
+  var M={
+    frame:std(0x1b1b1f,.38,.85),frame2:std(0x2c2c32,.45,.8),chrome:std(0xd8dde2,.16,1),
+    pad:std(0x17171a,.82,.05),padGold:std(0x8a6d00,.6,.25),belt:std(0x101012,.95,0),
+    plate:std(0x141416,.5,.7),gold:std(0xf0c800,.32,.85),goldEmit:std(0xf0c800,.4,.2,{emissive:0xf0c800,emissiveIntensity:1.6}),
+    whiteEmit:std(0xffffff,.5,0,{emissive:0xfff6dd,emissiveIntensity:2.2}),
+    wall:std(0x17171b,.92,.05),wallDark:std(0x101013,.95,.02),
+    mirror:std(0xaebfc7,.07,1),glass:std(0xcfd8dc,.08,.4,{transparent:true,opacity:.16,depthWrite:false}),
+    bag:std(0x1d1d21,.72,.1),bagGold:std(0xc9a400,.55,.3),
+    holo:new THREE.MeshStandardMaterial({color:0xffd76a,roughness:.3,metalness:0,transparent:true,opacity:.5,emissive:0xf0c800,emissiveIntensity:.85,depthWrite:false}),
+    holoHead:new THREE.MeshStandardMaterial({color:0xfff0b3,roughness:.3,metalness:0,transparent:true,opacity:.75,emissive:0xffd91a,emissiveIntensity:1.1,depthWrite:false})
+  };
+  function canvasTex(w,h,draw){
+    var c=document.createElement("canvas");c.width=w;c.height=h;draw(c.getContext("2d"),w,h);
+    var t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;return t;
+  }
+  var screenTex=canvasTex(256,160,function(g,w,h){
+    g.fillStyle="#0a0f14";g.fillRect(0,0,w,h);
+    g.strokeStyle="rgba(255,255,255,.14)";for(var i=1;i<5;i++){g.beginPath();g.moveTo(0,h*i/5);g.lineTo(w,h*i/5);g.stroke()}
+    g.strokeStyle="#f0c800";g.lineWidth=5;g.beginPath();
+    for(var x=0;x<=w;x+=8){var y=h*.62-Math.sin(x*.045)*26-Math.sin(x*.013)*18;x===0?g.moveTo(x,y):g.lineTo(x,y)}
+    g.stroke();g.fillStyle="#fff";g.font="900 34px Arial";g.fillText("STAR",16,44);
+    g.fillStyle="#00c853";g.beginPath();g.arc(w-30,34,11,0,7);g.fill();
+  });
+  M.screen=new THREE.MeshStandardMaterial({map:screenTex,emissive:0xffffff,emissiveMap:screenTex,emissiveIntensity:.85,roughness:.4});
+  var floorTex=canvasTex(512,512,function(g,w,h){
+    g.fillStyle="#151517";g.fillRect(0,0,w,h);
+    for(var i=0;i<2600;i++){g.fillStyle=Math.random()<.5?"rgba(255,255,255,.05)":"rgba(240,200,0,.06)";g.fillRect(Math.random()*w,Math.random()*h,2,2)}
+    g.strokeStyle="rgba(0,0,0,.85)";g.lineWidth=5;
+    g.strokeRect(0,0,w/2,h/2);g.strokeRect(w/2,0,w/2,h/2);g.strokeRect(0,h/2,w/2,h/2);g.strokeRect(w/2,h/2,w/2,h/2);
+    g.strokeStyle="rgba(255,255,255,.07)";g.lineWidth=1.5;
+    g.strokeRect(3,3,w/2-6,h/2-6);g.strokeRect(w/2+3,3,w/2-6,h/2-6);
+  });
+  floorTex.wrapS=floorTex.wrapT=THREE.RepeatWrapping;floorTex.repeat.set(6,4);
+
+  /* helpers */
+  function box(parent,w,h,d,mat,x,y,z,ry){
+    var m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);
+    m.position.set(x||0,y||0,z||0);if(ry)m.rotation.y=ry;
+    m.castShadow=true;m.receiveShadow=true;parent.add(m);return m;
+  }
+  function cyl(parent,r1,r2,h,mat,x,y,z,seg){
+    var m=new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,h,seg||20),mat);
+    m.position.set(x||0,y||0,z||0);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m;
+  }
+  function tube(parent,x1,y1,z1,x2,y2,z2,r,mat){
+    var a=new THREE.Vector3(x1,y1,z1),b=new THREE.Vector3(x2,y2,z2);
+    var len=a.distanceTo(b),m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,len,12),mat);
+    m.position.copy(a).add(b).multiplyScalar(.5);
+    m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),b.sub(a).normalize());
+    m.castShadow=true;parent.add(m);return m;
+  }
+  function barbell(parent,x,y,z,len,plates,ry){
+    var g=new THREE.Group();g.position.set(x,y,z);if(ry)g.rotation.y=ry;parent.add(g);
+    var bar=cyl(g,.028,.028,len,M.chrome,0,0,0);bar.rotation.z=Math.PI/2;
+    [-1,1].forEach(function(s){
+      for(var i=0;i<plates;i++){
+        var r=.34-i*.055,p=cyl(g,r,r,.075,i===0?M.plate:M.frame2,s*(len/2-.16-i*.085),0,0,28);
+        p.rotation.z=Math.PI/2;
+        var rim=new THREE.Mesh(new THREE.TorusGeometry(r,.016,8,32),M.gold);
+        rim.position.x=s*(len/2-.16-i*.085)+(s>0?.04:-.04);rim.rotation.y=Math.PI/2;g.add(rim);
+      }
+    });
+    return g;
+  }
+
+  /* ---------- room shell (dollhouse cutaway: north + west walls) ---------- */
+  var room=new THREE.Group();scene.add(room);
+  var floor=new THREE.Mesh(new THREE.BoxGeometry(24.6,.3,16.6),std(0xffffff,.94,.02,{map:floorTex}));
+  floor.position.y=-.15;floor.receiveShadow=true;room.add(floor);
+  var apron=new THREE.Mesh(new THREE.CircleGeometry(30,48),std(0x0b0b0d,1,0));
+  apron.rotation.x=-Math.PI/2;apron.position.y=-.32;apron.receiveShadow=true;room.add(apron);
+  /* gold edge trim on open sides */
+  box(room,24.6,.09,.12,M.goldEmit,0,.02,8.28);box(room,.12,.09,16.6,M.goldEmit,12.28,.02,0);
+  /* walls */
+  var north=box(room,24.6,5.6,.35,M.wall,0,2.8,-8.18);north.castShadow=false;
+  var west=box(room,.35,5.6,16.6,M.wall,-12.18,2.8,0);west.castShadow=false;
+  box(room,24.6,.5,.42,M.wallDark,0,5.35,-8.18);box(room,.42,.5,16.6,M.wallDark,-12.18,5.35,0);
+  /* gold cove light lines */
+  box(room,24.2,.07,.07,M.goldEmit,0,4.95,-7.97);box(room,.07,.07,16.2,M.goldEmit,-11.97,4.95,0);
+  box(room,24.2,.05,.05,M.whiteEmit,0,.32,-7.97);
+  /* mirrors on north wall */
+  for(var mi=0;mi<6;mi++){
+    var mir=box(room,3.55,2.7,.06,M.mirror,-9.4+mi*3.78,2.05,-7.97);mir.castShadow=false;
+    box(room,3.62,.07,.08,M.gold,-9.4+mi*3.78,3.44,-7.96);
+    box(room,3.62,.07,.08,M.gold,-9.4+mi*3.78,.66,-7.96);
+  }
+  /* wall logo */
+  var logoTex=canvasTex(1024,220,function(g,w,h){
+    g.fillStyle="#101013";g.fillRect(0,0,w,h);
+    g.fillStyle="#f0c800";g.font="900 92px Arial";g.textAlign="center";
+    g.fillText("★ STAR FITNESS TWO",w/2,102);
+    g.fillStyle="#ffffff";g.font="700 44px Arial";g.letterSpacing="18px";
+    g.fillText("ELEVATE · AIN TAOUJDATE",w/2,172);
+  });
+  var logo=new THREE.Mesh(new THREE.PlaneGeometry(9.6,2.06),new THREE.MeshStandardMaterial({map:logoTex,emissive:0xffffff,emissiveMap:logoTex,emissiveIntensity:.5,roughness:.6}));
+  logo.position.set(1.5,4.35,-7.98);room.add(logo);
+  /* west wall windows with city glow */
+  for(var wi=0;wi<4;wi++){
+    var win=box(room,.06,2.6,3.1,std(0x2a3644,.15,.6,{emissive:0x39506b,emissiveIntensity:.55}),-11.97,2.6,-5.6+wi*3.75);
+    win.castShadow=false;
+    box(room,.09,2.7,.09,M.gold,-11.95,2.6,-5.6+wi*3.75-1.6);
+    box(room,.09,2.7,.09,M.gold,-11.95,2.6,-5.6+wi*3.75+1.6);
+  }
+  /* ceiling beams + LED bars (open dollhouse roof) */
+  [-4,3].forEach(function(z){
+    box(room,24.4,.26,.3,M.frame,0,5.55,z);
+    box(room,20,.06,.16,M.whiteEmit,0,5.4,z);
+  });
+  [-8,8].forEach(function(x){box(room,.3,.26,16.4,M.frame,x,5.72,0)});
+  /* zone floor inlays + labels */
+  function zone(x1,z1,x2,z2,label,color){
+    var w=x2-x1,d=z2-z1;
+    var p=new THREE.Mesh(new THREE.PlaneGeometry(w,d),new THREE.MeshStandardMaterial({color:color,transparent:true,opacity:.13,roughness:.9,depthWrite:false}));
+    p.rotation.x=-Math.PI/2;p.position.set((x1+x2)/2,.012,(z1+z2)/2);p.receiveShadow=true;room.add(p);
+    var pts=[new THREE.Vector3(x1,.03,z1),new THREE.Vector3(x2,.03,z1),new THREE.Vector3(x2,.03,z2),new THREE.Vector3(x1,.03,z2),new THREE.Vector3(x1,.03,z1)];
+    var line=new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),new THREE.LineBasicMaterial({color:color,transparent:true,opacity:.75}));
+    room.add(line);
+    var tex=canvasTex(512,96,function(g,cw,ch){g.clearRect(0,0,cw,ch);g.fillStyle="rgba(255,255,255,.92)";g.font="900 58px Arial";g.textAlign="center";g.fillText(label,cw/2,66)});
+    var lab=new THREE.Mesh(new THREE.PlaneGeometry(3.4,.64),new THREE.MeshBasicMaterial({map:tex,transparent:true,opacity:.5,depthWrite:false}));
+    lab.rotation.x=-Math.PI/2;lab.position.set((x1+x2)/2,.025,z2-.55);room.add(lab);
+  }
+  zone(-11.5,-7.7,7.2,-4.5,"CARDIO",0x7fb4ff);
+  zone(-8.7,-4.2,7.2,6.3,"STRENGTH",0xf0c800);
+  zone(7.6,-6.6,11.7,7.2,"BOXING",0xff5a4d);
+  /* reception + QR gate */
+  (function(){
+    var g=new THREE.Group();g.position.set(-9.6,0,6.9);room.add(g);
+    box(g,3.4,1.12,.85,M.frame,0,.56,0);
+    box(g,3.55,.09,1,M.gold,0,1.16,0);
+    var signTex=canvasTex(640,150,function(c2,w,h){c2.fillStyle="#0c0c0e";c2.fillRect(0,0,w,h);c2.fillStyle="#f0c800";c2.font="900 62px Arial";c2.textAlign="center";c2.fillText("★ QR ENTRY",w/2,96)});
+    var sign=new THREE.Mesh(new THREE.PlaneGeometry(2.7,.63),new THREE.MeshStandardMaterial({map:signTex,emissive:0xffffff,emissiveMap:signTex,emissiveIntensity:.8}));
+    sign.position.set(0,2.5,-.2);g.add(sign);
+    tube(g,-1.45,1.1,-.2,-1.45,2.2,-.2,.035,M.chrome);tube(g,1.45,1.1,-.2,1.45,2.2,-.2,.035,M.chrome);
+    [-2.6,2.6].forEach(function(x){
+      box(g,.32,1.02,1.5,M.frame2,x,.51,.4);
+      box(g,.36,.07,1.54,M.goldEmit,x,1.05,.4);
+      for(var i=0;i<3;i++)tube(g,x,.92-i*.26,-.25,x+(x<0?.62:-.62),.92-i*.26,-.25,.028,M.chrome);
+    });
+    var scr=box(g,.72,.5,.05,M.screen,0,1.55,.1);scr.rotation.x=-.18;
+  })();
+  /* hologram star */
+  var starShape=new THREE.Shape();
+  for(var si=0;si<10;si++){
+    var ang=si*Math.PI/5-Math.PI/2,rad=si%2?.34:.82;
+    var px=Math.cos(ang)*rad,py=Math.sin(ang)*rad;
+    si===0?starShape.moveTo(px,py):starShape.lineTo(px,py);
+  }
+  starShape.closePath();
+  var holoStar=new THREE.Mesh(new THREE.ExtrudeGeometry(starShape,{depth:.14,bevelEnabled:true,bevelSize:.03,bevelThickness:.03}),
+    new THREE.MeshStandardMaterial({color:0xf0c800,emissive:0xf0c800,emissiveIntensity:1.15,roughness:.3,metalness:.4,transparent:true,opacity:.92}));
+  holoStar.position.set(0,4.15,.8);scene.add(holoStar);
+  var holoRing=new THREE.Mesh(new THREE.TorusGeometry(1.25,.022,10,64),M.goldEmit);
+  holoRing.rotation.x=Math.PI/2.25;holoRing.position.copy(holoStar.position);scene.add(holoRing);
+  var holoRing2=new THREE.Mesh(new THREE.TorusGeometry(1.5,.014,10,64),std(0xffffff,.4,0,{emissive:0xffffff,emissiveIntensity:1.2,transparent:true,opacity:.7}));
+  holoRing2.rotation.x=Math.PI/1.8;holoRing2.position.copy(holoStar.position);scene.add(holoRing2);
+  /* dust particles */
+  var dustTex=canvasTex(64,64,function(g){var gr=g.createRadialGradient(32,32,0,32,32,32);gr.addColorStop(0,"rgba(255,230,150,1)");gr.addColorStop(1,"rgba(255,230,150,0)");g.fillStyle=gr;g.fillRect(0,0,64,64)});
+  var dustGeo=new THREE.BufferGeometry(),dustPos=[];
+  for(var di=0;di<240;di++)dustPos.push((Math.random()-.5)*23,.3+Math.random()*4.6,(Math.random()-.5)*15);
+  dustGeo.setAttribute("position",new THREE.Float32BufferAttribute(dustPos,3));
+  var dust=new THREE.Points(dustGeo,new THREE.PointsMaterial({size:.09,map:dustTex,transparent:true,opacity:.55,depthWrite:false,color:0xffe27a}));
+  scene.add(dust);
+
+  /* ---------- hologram people ---------- */
+  var animators=[];
+  function person(pose,phase){
+    var g=new THREE.Group();
+    var base=new THREE.Mesh(new THREE.RingGeometry(.3,.38,28),new THREE.MeshBasicMaterial({color:0xf0c800,transparent:true,opacity:.55,side:THREE.DoubleSide,depthWrite:false}));
+    base.rotation.x=-Math.PI/2;base.position.y=.03;g.add(base);
+    var body=new THREE.Group();g.add(body);
+    var hipsY=pose==="sit"||pose==="bike"||pose==="legpress"?.78:pose==="bench"?.62:pose==="pullup"?1.55:.98;
+    var torso=cyl(body,.155,.125,.62,M.holo,0,hipsY+.34,0);torso.castShadow=false;
+    var chest=new THREE.Mesh(new THREE.SphereGeometry(.19,18,14),M.holo);
+    chest.scale.set(1.25,.85,.8);chest.position.y=hipsY+.6;body.add(chest);
+    var head=new THREE.Mesh(new THREE.SphereGeometry(.145,20,16),M.holoHead);
+    head.position.y=hipsY+.92;body.add(head);
+    function limb(x,y,len,r){
+      var pivot=new THREE.Group();pivot.position.set(x,y,0);body.add(pivot);
+      var m=cyl(pivot,r,r*.8,len,M.holo,0,-len/2,0);m.castShadow=false;
+      return pivot;
+    }
+    var armL=limb(-.26,hipsY+.58,.62,.052),armR=limb(.26,hipsY+.58,.62,.052);
+    var legL=limb(-.11,hipsY,.92,.068),legR=limb(.11,hipsY,.92,.068);
+    if(pose==="run"){body.rotation.x=.14}
+    if(pose==="bike"){body.rotation.x=.34;armL.rotation.x=-.9;armR.rotation.x=-.9;legL.rotation.x=-1.1;legR.rotation.x=-.4}
+    if(pose==="sit"){legL.rotation.x=-1.45;legR.rotation.x=-1.45;armL.rotation.x=-2.7;armR.rotation.x=-2.7}
+    if(pose==="bench"){body.rotation.x=-Math.PI/2.15;body.position.y=.28;armL.rotation.x=-3;armR.rotation.x=-3;legL.rotation.x=.5;legR.rotation.x=.5}
+    if(pose==="legpress"){body.rotation.x=-.62;legL.rotation.x=-1.9;legR.rotation.x=-1.9;armL.rotation.x=.5;armR.rotation.x=.5}
+    if(pose==="punch"){armL.rotation.x=-1.5;armR.rotation.x=-.7;legL.rotation.x=.35;legR.rotation.x=-.35;body.rotation.y=.4}
+    if(pose==="pullup"){armL.rotation.x=Math.PI;armR.rotation.x=Math.PI;legL.rotation.x=.18;legR.rotation.x=-.12}
+    if(pose==="squat"){body.position.y=-.34;body.rotation.x=.3;legL.rotation.x=-1.5;legR.rotation.x=-1.5;armL.rotation.x=-1.35;armR.rotation.x=-1.35}
+    if(pose==="deadlift"){body.rotation.x=.72;body.position.y=-.12;armL.rotation.x=-.72;armR.rotation.x=-.72;legL.rotation.x=-.4;legR.rotation.x=-.4}
+    if(pose==="stand"){armL.rotation.x=-.5;armR.rotation.x=-.5;armL.rotation.z=.35;armR.rotation.z=-.35}
+    animators.push({g:g,body:body,armL:armL,armR:armR,legL:legL,legR:legR,pose:pose,phase:phase,baseY:0});
+    return g;
+  }
+
+  /* ---------- equipment builders ---------- */
+  var pickGroups={},beacons={},peopleByEq={},bags=[],belts=[];
+  function regGroup(e,g){
+    g.position.set(e.pos[0],0,e.pos[1]);g.rotation.y=e.ry||0;scene.add(g);
+    g.traverse(function(o){o.userData.eqId=e.id});
+    pickGroups[e.id]=g;
+    var beacon=new THREE.Mesh(new THREE.SphereGeometry(.13,18,14),new THREE.MeshStandardMaterial({color:0x00c853,emissive:0x00c853,emissiveIntensity:1.8,roughness:.3}));
+    beacon.position.set(e.pos[0],3.05,e.pos[1]);scene.add(beacon);
+    var stem=tube(scene,e.pos[0],2.55,e.pos[1],e.pos[0],2.95,e.pos[1],.014,M.chrome);stem.castShadow=false;
+    beacons[e.id]=beacon;
+    var people=[];
+    e.offs.forEach(function(off,i){
+      var p=person(e.pose,i*1.37+e.id.length);
+      var local=new THREE.Vector3(off[0],0,off[1]);
+      if(e.id==="boxing")local.set(off[0],0,off[1]);
+      p.position.copy(local);
+      if(e.pose==="bench")p.position.z=.15;
+      if(e.pose==="run")p.position.set(off[0],.22,.25);
+      if(e.pose==="bike")p.position.set(off[0],.28,.18);
+      if(e.pose==="legpress")p.position.set(off[0],.34,.55);
+      if(e.pose==="sit")p.position.z=e.id==="lat"?.32:.3;
+      if(e.pose==="pullup")p.position.y=.55;
+      g.add(p);people.push(p);
+    });
+    peopleByEq[e.id]=people;
+    return g;
+  }
+  function buildTreadmill(e){
+    var g=new THREE.Group();
+    e.offs.forEach(function(off){
+      var t=new THREE.Group();t.position.set(off[0],0,off[1]);g.add(t);
+      box(t,.92,.2,2.15,M.frame,0,.16,.1);
+      var belt=box(t,.62,.05,1.72,M.belt,0,.28,.22);belts.push(belt);
+      box(t,.1,.06,1.8,M.gold,-.4,.29,.22);box(t,.1,.06,1.8,M.gold,.4,.29,.22);
+      tube(t,-.42,.25,-.78,-.42,1.32,-.95,.045,M.frame2);tube(t,.42,.25,-.78,.42,1.32,-.95,.045,M.frame2);
+      tube(t,-.42,1.05,-.9,-.42,1.05,-.25,.032,M.chrome);tube(t,.42,1.05,-.9,.42,1.05,-.25,.032,M.chrome);
+      var con=box(t,.95,.58,.09,M.frame,0,1.52,-.98);con.rotation.x=-.16;
+      var scr=box(t,.82,.45,.03,M.screen,0,1.53,-.93);scr.rotation.x=-.16;
+      box(t,.7,.14,.5,M.frame2,0,.32,-.82);
+    });
+    return regGroup(e,g);
+  }
+  function buildBike(e){
+    var g=new THREE.Group();
+    e.offs.forEach(function(off){
+      var b=new THREE.Group();b.position.set(off[0],0,off[1]);g.add(b);
+      box(b,.55,.1,1.35,M.frame,0,.08,0);
+      var wheel=cyl(b,.34,.34,.09,M.frame2,0,.42,-.42,28);wheel.rotation.z=Math.PI/2;
+      var rim=new THREE.Mesh(new THREE.TorusGeometry(.34,.02,8,36),M.gold);rim.position.set(0,.42,-.42);rim.rotation.y=Math.PI/2;b.add(rim);
+      tube(b,0,.25,.45,0,.95,.32,.05,M.frame);
+      box(b,.42,.09,.3,M.pad,0,1,.3);
+      tube(b,0,.3,-.35,0,1.18,-.62,.045,M.frame);
+      tube(b,-.3,1.24,-.66,.3,1.24,-.66,.032,M.chrome);
+      var scr=box(b,.46,.32,.04,M.screen,0,1.42,-.68);scr.rotation.x=-.2;
+      cyl(b,.16,.16,.07,M.gold,0,.48,.05,24).rotation.z=Math.PI/2;
+    });
+    return regGroup(e,g);
+  }
+  function buildBench(e){
+    var g=new THREE.Group();
+    e.offs.forEach(function(off){
+      var b=new THREE.Group();b.position.set(off[0],0,off[1]);g.add(b);
+      box(b,.34,.14,1.5,M.pad,0,.52,.15);
+      box(b,.5,.08,1.1,M.frame,0,.42,.15);
+      box(b,.62,.42,.1,M.frame,0,.21,.72);box(b,.62,.42,.1,M.frame,0,.21,-.42);
+      tube(b,-.62,0,-.55,-.62,1.28,-.55,.05,M.frame2);tube(b,.62,0,-.55,.62,1.28,-.55,.05,M.frame2);
+      box(b,.1,.1,.34,M.gold,-.62,1.22,-.45);box(b,.1,.1,.34,M.gold,.62,1.22,-.45);
+      barbell(b,0,1.3,-.45,2.1,3);
+      box(b,1.7,.04,2.3,std(0x1e1e22,.95,0),0,.02,.1);
+    });
+    return regGroup(e,g);
+  }
+  function buildDumbbell(e){
+    var g=new THREE.Group();
+    [.42,.92].forEach(function(y,ri){
+      box(g,5.6,.09,.5,M.frame,0,y,0);
+      for(var i=0;i<8;i++){
+        var x=-2.45+i*.7,r=.13+((i+ri)%4)*.035;
+        [-1,1].forEach(function(s){
+          var d=cyl(g,r,r,.11,M.plate,x,y+.16,s*.17,20);d.rotation.x=Math.PI/2;
+          var rim=new THREE.Mesh(new THREE.TorusGeometry(r,.012,8,24),M.gold);
+          rim.position.set(x,y+.16,s*.23);g.add(rim);
+        });
+        var hnd=cyl(g,.028,.028,.34,M.chrome,x,y+.16,0);hnd.rotation.x=Math.PI/2;
+      }
+    });
+    [-2.7,2.7].forEach(function(x){box(g,.12,1.05,.62,M.frame2,x,.52,0)});
+    box(g,5.8,.05,1.1,std(0x1e1e22,.95,0),0,.025,.15);
+    var mir=box(g,5.8,1.9,.06,M.mirror,0,1.65,-.55);mir.castShadow=false;
+    box(g,5.9,.07,.08,M.gold,0,2.64,-.53);
+    return regGroup(e,g);
+  }
+  function weightStack(g,x,z,h){
+    box(g,.62,h,.5,M.frame,x,h/2,z);
+    for(var i=0;i<7;i++)box(g,.5,.07,.04,i%2?M.frame2:M.gold,x,.35+i*(h-.7)/7,z+.27);
+  }
+  function buildLat(e){
+    var g=new THREE.Group();
+    e.offs.forEach(function(off){
+      var m=new THREE.Group();m.position.set(off[0],0,off[1]);g.add(m);
+      weightStack(m,0,-.85,2.15);
+      tube(m,-.5,0,-.5,-.5,2.35,-.5,.05,M.frame2);tube(m,.5,0,-.5,.5,2.35,-.5,.05,M.frame2);
+      tube(m,0,2.38,-.5,0,2.38,.42,.05,M.frame2);
+      tube(m,0,2.38,.42,0,1.92,.42,.014,M.chrome);
+      barbell(m,0,1.9,.42,1.25,0);
+      box(m,.48,.11,.48,M.pad,0,.58,.32);
+      box(m,.14,.55,.14,M.frame,0,.28,.32);
+      box(m,.72,.09,.3,M.pad,0,.24,.78);
+      box(m,1.5,.04,2.2,std(0x1e1e22,.95,0),0,.02,-.1);
+    });
+    return regGroup(e,g);
+  }
+  function buildCable(e){
+    var g=new THREE.Group();
+    [-1.55,1.55].forEach(function(x){
+      weightStack(g,x,-.5,2.3);
+      tube(g,x,0,-.1,x,2.5,-.1,.055,M.frame2);
+      var pul=cyl(g,.14,.14,.06,M.gold,x,2.42,.02,24);pul.rotation.x=Math.PI/2;
+      tube(g,x,2.42,.05,x*.55,1.55,.55,.013,M.chrome);
+      var hd=new THREE.Mesh(new THREE.TorusGeometry(.11,.022,8,20),M.chrome);
+      hd.position.set(x*.55,1.48,.58);g.add(hd);
+      box(g,.5,.08,1.15,M.frame,x,.04,.05);
+    });
+    tube(g,-1.55,2.52,-.1,1.55,2.52,-.1,.055,M.frame2);
+    box(g,1.7,.05,.12,M.goldEmit,0,2.58,-.1);
+    return regGroup(e,g);
+  }
+  function buildPec(e){
+    var g=new THREE.Group();
+    weightStack(g,0,-.75,2);
+    tube(g,-.55,0,-.4,-.55,2.25,-.4,.05,M.frame2);tube(g,.55,0,-.4,.55,2.25,-.4,.05,M.frame2);
+    tube(g,-.55,2.25,-.4,.55,2.25,-.4,.05,M.frame2);
+    [-1,1].forEach(function(s){
+      tube(g,s*.55,2.1,-.35,s*.78,1.45,.05,.042,M.chrome);
+      box(g,.12,.72,.3,M.padGold,s*.8,1.42,.08);
+    });
+    box(g,.5,.12,.52,M.pad,0,.58,.05);
+    box(g,.48,.85,.12,M.pad,0,1.05,-.28);
+    box(g,.14,.55,.14,M.frame,0,.28,.05);
+    return regGroup(e,g);
+  }
+  function buildSquat(e){
+    var g=new THREE.Group();
+    e.offs.forEach(function(off){
+      var m=new THREE.Group();m.position.set(off[0],0,off[1]);g.add(m);
+      [-.75,.75].forEach(function(x){[-.55,.55].forEach(function(z){box(m,.13,2.35,.13,M.frame2,x,1.17,z)})});
+      [-.55,.55].forEach(function(z){tube(m,-.75,2.32,z,.75,2.32,z,.05,M.frame2)});
+      [-.75,.75].forEach(function(x){tube(m,x,2.32,-.55,x,2.32,.55,.05,M.frame2);box(m,.16,.09,1.25,M.gold,x,.72,0)});
+      tube(m,-.75,2.32,.55,.75,2.32,.55,.04,M.chrome);
+      barbell(m,0,1.62,-.55,2.2,3);
+      box(m,2,.05,1.9,std(0x1e1e22,.95,0),0,.025,0);
+      box(m,2.02,.03,.1,M.goldEmit,0,.06,.95);
+    });
+    return regGroup(e,g);
+  }
+  function buildLegPress(e){
+    var g=new THREE.Group();
+    e.offs.forEach(function(off){
+      var m=new THREE.Group();m.position.set(off[0],0,off[1]);g.add(m);
+      box(m,1.25,.16,2.3,M.frame,0,.14,0);
+      var sled=new THREE.Group();sled.position.set(0,.95,-.55);sled.rotation.x=-.72;m.add(sled);
+      box(sled,1.05,.1,1.05,M.frame2,0,0,0);
+      box(sled,1.05,.06,.12,M.gold,0,.07,-.45);
+      [-1,1].forEach(function(s){
+        for(var i=0;i<3;i++){
+          var p=cyl(sled,.3-i*.04,.3-i*.04,.08,M.plate,s*.68,0,-.1+i*.02,26);p.rotation.z=Math.PI/2;
+        }
+        tube(m,s*.58,.25,.75,s*.58,1.5,-.95,.045,M.chrome);
+      });
+      var seat=box(m,.62,.14,.72,M.pad,0,.52,.72);seat.rotation.x=.35;
+      var back=box(m,.62,.95,.14,M.pad,0,.78,1.02);back.rotation.x=.35;
+    });
+    return regGroup(e,g);
+  }
+  function buildDeadlift(e){
+    var g=new THREE.Group();
+    box(g,4.6,.09,2.5,std(0x24201a,.9,0),0,.045,0);
+    box(g,4.6,.1,.12,M.gold,0,.05,1.25);box(g,4.6,.1,.12,M.gold,0,.05,-1.25);
+    e.offs.forEach(function(off){
+      barbell(g,off[0],.36,off[1]+.55,2.15,3);
+      [-.8,.8].forEach(function(dx){
+        var p=cyl(g,.36,.36,.1,M.plate,off[0]+dx,.36,off[1]-.75,28);p.rotation.z=Math.PI/2;
+      });
+    });
+    return regGroup(e,g);
+  }
+  function buildBoxing(e){
+    var g=new THREE.Group();
+    box(g,7.6,.05,3.4,std(0x2a1414,.95,0),0,.025,-.4);
+    box(g,7.6,.06,.1,M.goldEmit,0,.04,1.3);
+    [-3.7,3.7].forEach(function(x){box(g,.16,3.1,.16,M.frame2,x,1.55,-.9)});
+    tube(g,-3.7,3.05,-.9,3.7,3.05,-.9,.06,M.frame2);
+    e.offs.forEach(function(off,i){
+      var pivot=new THREE.Group();pivot.position.set(off[0],3.02,-.9);g.add(pivot);
+      for(var c=0;c<3;c++)tube(pivot,-.14+c*.14,0,0,0,-.5,0,.016,M.chrome);
+      var bag=new THREE.Group();bag.position.y=-.5;pivot.add(bag);
+      var body=cyl(bag,.3,.34,1.5,i===1?M.bagGold:M.bag,0,-.78,0,24);
+      var top=new THREE.Mesh(new THREE.SphereGeometry(.3,20,12),i===1?M.bagGold:M.bag);
+      top.scale.y=.55;top.position.y=-.05;bag.add(top);
+      var bot=new THREE.Mesh(new THREE.SphereGeometry(.34,20,12),i===1?M.bagGold:M.bag);
+      bot.scale.y=.55;bot.position.y=-1.5;bag.add(bot);
+      [.35,.95].forEach(function(y){
+        var band=new THREE.Mesh(new THREE.TorusGeometry(.325,.028,8,28),i===1?M.bag:M.gold);
+        band.rotation.x=Math.PI/2;band.position.y=-y;bag.add(band);
+      });
+      bags.push({pivot:pivot,phase:i*1.9,eq:e.id,idx:i});
+    });
+    return regGroup(e,g);
+  }
+  function buildCali(e){
+    var g=new THREE.Group();
+    box(g,5.6,.05,2.6,std(0x14202a,.95,0),0,.025,0);
+    [-2.5,-.85,.85,2.5].forEach(function(x){
+      box(g,.14,2.75,.14,M.frame2,x,1.37,-.55);
+      box(g,.14,1.5,.14,M.frame2,x,.75,.75);
+    });
+    tube(g,-2.5,2.72,-.55,2.5,2.72,-.55,.04,M.chrome);
+    tube(g,-2.5,2.35,-.55,2.5,2.35,-.55,.032,M.gold);
+    [-1.7,0,1.7].forEach(function(x){
+      tube(g,x-.32,1.48,.75,x-.32,1.48,-.1,.035,M.chrome);
+      tube(g,x+.32,1.48,.75,x+.32,1.48,-.1,.035,M.chrome);
+    });
+    return regGroup(e,g);
+  }
+  var BUILDERS={treadmill:buildTreadmill,bike:buildBike,bench:buildBench,dumbbell:buildDumbbell,lat:buildLat,cable:buildCable,pecdeck:buildPec,squat:buildSquat,legpress:buildLegPress,deadlift:buildDeadlift,boxing:buildBoxing,cali:buildCali};
+  EQ.forEach(function(e){BUILDERS[e.id](e)});
+
+  /* selection ring + beam */
+  var selRing=new THREE.Mesh(new THREE.RingGeometry(.92,1,48),new THREE.MeshBasicMaterial({color:0xf0c800,transparent:true,opacity:.95,side:THREE.DoubleSide,depthWrite:false}));
+  selRing.rotation.x=-Math.PI/2;selRing.position.y=.045;scene.add(selRing);
+  var selBeam=new THREE.Mesh(new THREE.CylinderGeometry(1,1,3.1,40,1,true),
+    new THREE.MeshBasicMaterial({color:0xf0c800,transparent:true,opacity:.09,side:THREE.DoubleSide,depthWrite:false}));
+  selBeam.position.y=1.55;scene.add(selBeam);
+
+  /* controls + camera flights */
+  var controls=new THREE.OrbitControls(camera,canvas);
+  controls.enableDamping=true;controls.dampingFactor=.07;
+  controls.maxPolarAngle=1.49;controls.minDistance=2.2;controls.maxDistance=40;
+  controls.autoRotate=!reduced;controls.autoRotateSpeed=.5;
+  var HOME={pos:new THREE.Vector3(15.5,12,16.5),tgt:new THREE.Vector3(-.5,.7,-.6)};
+  function frameHome(){
+    var a=stage.clientWidth/Math.max(1,stage.clientHeight);
+    camera.fov=a<.8?56:a<1.15?48:42;camera.updateProjectionMatrix();
+    var s=a<.8?1.42:a<1.15?1.18:1;
+    return {pos:HOME.pos.clone().multiplyScalar(s),tgt:HOME.tgt.clone()};
+  }
+  var home=frameHome();camera.position.copy(home.pos);controls.target.copy(home.tgt);
+  camera.lookAt(controls.target);controls.update();
+  var flight=null,tourOn=false,tourT=0;
+  function flyTo(pos,tgt,dur){
+    flight={p0:camera.position.clone(),p1:pos.clone(),t0:controls.target.clone(),t1:tgt.clone(),start:performance.now(),dur:dur||1250};
+    controls.autoRotate=false;
+  }
+  function setModeUI(m){
+    document.querySelectorAll(".iron-modes button").forEach(function(b){b.classList.toggle("on",b.dataset.mode===m)});
+  }
+  window.ironMode=function(m){
+    stopTour();setModeUI(m);
+    if(m==="orbit"){var h=frameHome();flyTo(h.pos,h.tgt,1300)}
+    if(m==="inside")flyTo(new THREE.Vector3(-8.6,1.78,6.4),new THREE.Vector3(2.5,1.35,-2.5),1500);
+    if(m==="top")flyTo(new THREE.Vector3(.01,27,1.6),new THREE.Vector3(0,0,-.4),1400);
+  };
+  window.ironReset=function(){window.ironMode("orbit")};
+  window.ironZoom=function(f){
+    stopTour();controls.autoRotate=false;
+    var dir=camera.position.clone().sub(controls.target);
+    var len=Math.max(controls.minDistance,Math.min(controls.maxDistance,dir.length()*f));
+    flyTo(controls.target.clone().add(dir.normalize().multiplyScalar(len)),controls.target.clone(),520);
+  };
+  var TOUR=[
+    {p:[-9.5,2.1,7.2],t:[2,1.2,-3]},{p:[-6.5,2.6,-1.5],t:[-6.8,1,-6.5]},
+    {p:[1.5,2.4,1.8],t:[3.2,1,-6]},{p:[7.6,2.5,2.6],t:[9.8,1.4,-2.4]},
+    {p:[8.6,2.7,-5.6],t:[0,1,3.8]},{p:[-1,3.4,7.6],t:[-3.4,1,3.6]},
+    {p:[-10.5,3.2,1.5],t:[0,1.2,0]},{p:[13.5,9.5,14.5],t:[-.5,.7,-.6]}
+  ];
+  function stopTour(){
+    if(!tourOn)return;tourOn=false;
+    var b=$("ironTourBtn");b.classList.remove("on");b.textContent="▶ جولة سينمائية";
+  }
+  window.ironTour=function(){
+    if(tourOn){stopTour();return}
+    tourOn=true;tourT=0;flight=null;controls.autoRotate=false;setModeUI("inside");
+    var b=$("ironTourBtn");b.classList.add("on");b.textContent="⏸ وقف الجولة";
+  };
+  window.ironFlyTo=function(id){
+    var e=byId[id];stopTour();setModeUI("orbit");
+    var center=new THREE.Vector3(e.pos[0],1,e.pos[1]);
+    var dir=new THREE.Vector3(e.pos[0],0,e.pos[1]+3.5).normalize();
+    if(dir.lengthSq()<.01)dir.set(0,0,1);
+    var dist=Math.max(6.2,e.r+3.4);
+    var pos=center.clone().add(dir.multiplyScalar(dist));pos.y=4.4;
+    pos.x=Math.max(-14,Math.min(15,pos.x));pos.z=Math.max(-6,Math.min(15.5,pos.z));
+    flyTo(pos,center,1350);
+  };
+  function placeSelection(id){
+    var e=byId[id];
+    selRing.position.x=e.pos[0];selRing.position.z=e.pos[1];
+    selRing.scale.setScalar(e.r);
+    selBeam.position.x=e.pos[0];selBeam.position.z=e.pos[1];
+    selBeam.scale.set(e.r,1,e.r);
+  }
+  placeSelection(state.sel);
+
+  /* status sync: beacons + people */
+  var STATUS_COLOR={free:0x00c853,part:0xf0c800,busy:0xe10600};
+  function syncStatus(){
+    EQ.forEach(function(e){
+      var s=state.status[e.id],c=STATUS_COLOR[s.st];
+      beacons[e.id].material.color.setHex(c);beacons[e.id].material.emissive.setHex(c);
+      peopleByEq[e.id].forEach(function(p,i){p.visible=i<s.busy});
+    });
+    renderer.shadowMap.needsUpdate=true;
+  }
+  syncStatus();
+
+  /* picking */
+  var ray=new THREE.Raycaster(),pointer=new THREE.Vector2(),downAt=null;
+  function pick(ev){
+    var r=canvas.getBoundingClientRect();
+    pointer.x=((ev.clientX-r.left)/r.width)*2-1;
+    pointer.y=-((ev.clientY-r.top)/r.height)*2+1;
+    ray.setFromCamera(pointer,camera);
+    var hits=ray.intersectObjects(Object.values(pickGroups),true);
+    for(var i=0;i<hits.length;i++){
+      var id=hits[i].object.userData.eqId;
+      if(id)return id;
+    }
+    return null;
+  }
+  canvas.addEventListener("pointerdown",function(ev){
+    downAt={x:ev.clientX,y:ev.clientY};controls.autoRotate=false;stopTour();
+  });
+  canvas.addEventListener("pointerup",function(ev){
+    if(!downAt)return;
+    var moved=Math.hypot(ev.clientX-downAt.x,ev.clientY-downAt.y);downAt=null;
+    if(moved>7)return;
+    var id=pick(ev);
+    if(id){window.ironSelect(id,false);if(navigator.vibrate)navigator.vibrate(12)}
+  });
+  var hoverTick=0;
+  canvas.addEventListener("pointermove",function(ev){
+    if(ev.pointerType!=="mouse"||downAt)return;
+    var now=performance.now();if(now-hoverTick<70)return;hoverTick=now;
+    canvas.style.cursor=pick(ev)?"pointer":"grab";
+  });
+
+  /* markers projection */
+  var markerEls={};
+  function projectMarkers(){
+    if(!markerEls._built||markerEls._count!==EQ.length||!markerEls[EQ[0].id]||!markerEls[EQ[0].id].isConnected){
+      markerEls={_built:true,_count:EQ.length};
+      document.querySelectorAll("[data-mk]").forEach(function(el){markerEls[el.dataset.mk]=el});
+    }
+    var w=stage.clientWidth,h=stage.clientHeight,v=new THREE.Vector3();
+    camera.updateMatrixWorld();
+    EQ.forEach(function(e){
+      var el=markerEls[e.id];if(!el)return;
+      v.set(e.pos[0],3.28,e.pos[1]).project(camera);
+      var behind=!isFinite(v.x+v.y+v.z)||v.z>1||v.x<-1.08||v.x>1.08||v.y<-1.08||v.y>1.08;
+      el.style.opacity=behind?"0":"1";
+      el.style.pointerEvents=behind?"none":"auto";
+      if(!behind){el.style.left=((v.x*.5+.5)*w)+"px";el.style.top=((-v.y*.5+.5)*h)+"px"}
+    });
+  }
+
+  /* resize */
+  function resize(){
+    var w=stage.clientWidth,h=stage.clientHeight;
+    if(!w||!h)return;
+    renderer.setSize(w,h,false);
+    camera.aspect=w/h;
+    var a=w/h;camera.fov=a<.8?56:a<1.15?48:42;
+    camera.updateProjectionMatrix();
+  }
+  if(window.ResizeObserver)new ResizeObserver(resize).observe(stage);
+  window.addEventListener("resize",resize);
+  resize();
+
+  /* render loop */
+  var clock=new THREE.Clock(),firstFrame=true,lastW=0,lastH=0,lastFrame=0;
+  function ease(t){return t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2}
+  function loop(now){
+    requestAnimationFrame(loop);
+    if(!active)return;
+    if(now&&now-lastFrame<(software?450:33))return;
+    lastFrame=now||performance.now();
+    if(stage.clientWidth!==lastW||stage.clientHeight!==lastH){
+      lastW=stage.clientWidth;lastH=stage.clientHeight;resize();
+    }
+    var dt=Math.min(clock.getDelta(),.05),t=clock.elapsedTime;
+    if(flight){
+      var k=Math.min(1,(performance.now()-flight.start)/flight.dur),e2=ease(k);
+      camera.position.lerpVectors(flight.p0,flight.p1,e2);
+      controls.target.lerpVectors(flight.t0,flight.t1,e2);
+      if(k>=1)flight=null;
+    }else if(tourOn){
+      tourT+=dt;
+      var seg=3.4,total=seg*TOUR.length,tt=tourT%total;
+      var idx=Math.floor(tt/seg),f=(tt-idx*seg)/seg;
+      var A=TOUR[idx],B=TOUR[(idx+1)%TOUR.length],e3=f*f*(3-2*f);
+      camera.position.set(
+        A.p[0]+(B.p[0]-A.p[0])*e3,A.p[1]+(B.p[1]-A.p[1])*e3,A.p[2]+(B.p[2]-A.p[2])*e3);
+      controls.target.set(
+        A.t[0]+(B.t[0]-A.t[0])*e3,A.t[1]+(B.t[1]-A.t[1])*e3,A.t[2]+(B.t[2]-A.t[2])*e3);
+    }
+    controls.target.x=Math.max(-11.5,Math.min(11.5,controls.target.x));
+    controls.target.y=Math.max(.2,Math.min(4.2,controls.target.y));
+    controls.target.z=Math.max(-7.5,Math.min(7.5,controls.target.z));
+    controls.update();
+    if(!reduced){
+      holoStar.rotation.y=t*.85;holoStar.position.y=4.15+Math.sin(t*1.4)*.09;
+      holoRing.rotation.z=t*.6;holoRing.position.y=holoStar.position.y;
+      holoRing2.rotation.z=-t*.45;holoRing2.position.y=holoStar.position.y;
+      dust.rotation.y=t*.012;
+      selRing.material.opacity=.65+Math.sin(t*3.2)*.3;
+      var bs=1+Math.sin(t*3.2)*.06;
+      Object.keys(beacons).forEach(function(id){
+        var s=id===state.sel?bs*1.45:1;
+        beacons[id].scale.setScalar(s);
+      });
+      animators.forEach(function(a){
+        if(!a.g.visible)return;
+        var ph=t*5.2+a.phase;
+        if(a.pose==="run"){
+          a.legL.rotation.x=Math.sin(ph)*.95;a.legR.rotation.x=Math.sin(ph+Math.PI)*.95;
+          a.armL.rotation.x=Math.sin(ph+Math.PI)*.8;a.armR.rotation.x=Math.sin(ph)*.8;
+          a.body.position.y=Math.abs(Math.sin(ph))*.07;
+        }else if(a.pose==="bike"){
+          a.legL.rotation.x=-.75+Math.sin(ph*1.15)*.55;a.legR.rotation.x=-.75+Math.sin(ph*1.15+Math.PI)*.55;
+          a.body.position.y=Math.sin(ph*2.3)*.02;
+        }else if(a.pose==="punch"){
+          a.armL.rotation.x=-1.5+Math.sin(ph*1.5)*.55;a.armR.rotation.x=-1.5+Math.sin(ph*1.5+Math.PI)*.55;
+          a.body.rotation.y=.4+Math.sin(ph*1.5)*.22;a.body.position.y=Math.abs(Math.sin(ph*3))*.04;
+        }else if(a.pose==="pullup"){
+          a.body.position.y=Math.sin(t*1.7+a.phase)*.17;
+        }else if(a.pose==="squat"){
+          var sq=(Math.sin(t*1.9+a.phase)+1)/2;
+          a.body.position.y=-.1-sq*.3;a.legL.rotation.x=-.5-sq*1.05;a.legR.rotation.x=-.5-sq*1.05;
+        }else if(a.pose==="bench"||a.pose==="sit"||a.pose==="legpress"){
+          a.body.position.y=(a.pose==="bench"?.28:0)+Math.sin(t*2.1+a.phase)*.035;
+        }else{
+          a.body.position.y=Math.sin(t*2.4+a.phase)*.03;
+          a.armL.rotation.x=-.5+Math.sin(t*2.4+a.phase)*.16;
+          a.armR.rotation.x=-.5+Math.sin(t*2.4+a.phase+Math.PI)*.16;
+        }
+      });
+      bags.forEach(function(b){
+        var s=state.status[b.eq];
+        var amp=s&&b.idx<s.busy?.16:.035;
+        b.pivot.rotation.x=Math.sin(t*2.3+b.phase)*amp;
+        b.pivot.rotation.z=Math.sin(t*1.8+b.phase)*amp*.6;
+      });
+    }
+    renderer.render(scene,camera);
+    projectMarkers();
+    if(firstFrame){firstFrame=false;$("ironLoading").classList.add("gone")}
+  }
+  loop();
+
+  window.__iron3d={
+    syncStatus:syncStatus,
+    select:function(id,fly){placeSelection(id);if(fly)window.ironFlyTo(id)},
+    refresh:function(){resize();markerEls={}}
+  };
+}
+
+/* ---------- wiring ---------- */
+var uiReady=false;
+function initUI(){
+  if(uiReady)return;uiReady=true;
+  renderFilters();
+  var slider=$("ironSlider");
+  slider.addEventListener("input",function(){state.live=false;updateSim(parseInt(slider.value,10))});
+  var d=new Date(),m=d.getHours()*60+d.getMinutes();
+  slider.value=Math.max(360,Math.min(1320,m));
+  updateSim(m);
+  setInterval(function(){
+    if(state.live&&active){var n=new Date();updateSim(n.getHours()*60+n.getMinutes())}
+  },30000);
+}
+window.ironOnView=function(v){
+  active=(v==="ironverse");
+  if(active){
+    initUI();
+    /* let the view lay out before measuring the stage */
+    requestAnimationFrame(function(){
+      try{init3D()}catch(err){
+        var l=$("ironLoading");
+        if(l)l.innerHTML="<div><b>تعذر تحميل العرض ثلاثي الأبعاد</b><span>الأجهزة والحالة ديالها باينة في اللائحة لتحت</span></div>";
+      }
+      if(window.__iron3d)window.__iron3d.refresh();
+    });
+  }
+};
+})();

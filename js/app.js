@@ -847,11 +847,11 @@ function bookFromHome(id){
 /* ================= home ================= */
 $("mq").innerHTML=["STAR FITNESS TWO ★","ELEVATE","BOXING","كونكيدو","CALISTHENICS","NO CARD — JUST QR","عين تاوجدات"].map(t=>`<span>${t}</span>`).join("");
 const SPACES=[
- {img:"assets/images/photo-09.jpg",tag:"الماكينات",h:"الماكينات والأوزان",p:"بلاصة الحديد والماكينات للتمرين ديالك"},
- {img:"assets/images/photo-10.webp",tag:"Boxing",h:"حصص الملاكمة",p:"الصغار والكبار — الثلاثاء، الخميس والسبت، من 19:30 حتى 22:00"},
- {img:"assets/images/photo-11.jpg",tag:"كونكيدو",h:"حصص الكونكيدو",p:"الصغار والكبار — الاثنين، الأربعاء والجمعة، من 19:00 حتى 21:00"},
- {img:"assets/images/photo-12.jpg",tag:"Calisthenics",h:"فضاء الكاليستينيكس",p:"Pull-ups و Dips وتمرين كامل للجسم"}];
-$("spaces").innerHTML=SPACES.map(s=>`<article class="space" style="background-image:url('${s.img}')"><img src="${s.img}" alt="${s.h}" loading="eager" decoding="async" onerror="this.onerror=null;this.src=\'assets/images/photo-13.jpg\'"><div class="cap"><span class="chip red">${s.tag}</span><h3>${s.h}</h3><p>${s.p}</p></div></article>`).join("");
+ {img:"assets/images/photo-11.jpg",tag:"الماكينات",h:"الماكينات والأوزان",p:"بلاصة الحديد والماكينات للتمرين ديالك"},
+ {img:"assets/images/photo-12.webp",tag:"Boxing",h:"حصص الملاكمة",p:"الصغار والكبار — الثلاثاء، الخميس والسبت، من 19:30 حتى 22:00"},
+ {img:"assets/images/photo-13.jpg",tag:"كونكيدو",h:"حصص الكونكيدو",p:"الصغار والكبار — الاثنين، الأربعاء والجمعة، من 19:00 حتى 21:00"},
+ {img:"assets/images/photo-14.jpg",tag:"Calisthenics",h:"فضاء الكاليستينيكس",p:"Pull-ups و Dips وتمرين كامل للجسم"}];
+$("spaces").innerHTML=SPACES.map(s=>`<article class="space" style="background-image:url('${s.img}')"><img src="${s.img}" alt="${s.h}" loading="eager" decoding="async" onerror="this.onerror=null;this.src=\'assets/images/photo-15.jpg\'"><div class="cap"><span class="chip red">${s.tag}</span><h3>${s.h}</h3><p>${s.p}</p></div></article>`).join("");
 document.querySelectorAll(".space").forEach(card=>{
   card.addEventListener("pointermove",e=>{if(reduced)return;const r=card.getBoundingClientRect();
     card.style.transform=`perspective(900px) rotateY(${((e.clientX-r.left)/r.width-.5)*-7}deg) rotateX(${((e.clientY-r.top)/r.height-.5)*7}deg)`});
@@ -872,13 +872,13 @@ function renderHome(){
   document.querySelectorAll("[data-count]").forEach(el=>countUp(el,+el.dataset.count,""));
   const monthly=(S.prices.find(p=>p.hot)||S.prices[0]||{amount:250}).amount;
   $("priceCards").innerHTML=S.prices.map((p,i)=>{
-    const is3=p.per.includes("3"),saving=is3?monthly*3-p.amount:0,img=["assets/images/photo-14.jpg","assets/images/photo-15.jpg","assets/images/photo-16.jpg"][i%3];
+    const is3=p.per.includes("3"),saving=is3?monthly*3-p.amount:0,img=["assets/images/photo-16.jpg","assets/images/photo-17.jpg","assets/images/photo-18.jpg"][i%3];
     return `<div class="price reveal in ${p.hot?"hot":""}">${p.hot?'<span class="badge-hot">ثمن تجريبي ★</span>':""}
     <h3 style="margin:0 0 10px">${esc(p.name)}</h3>
     <div class="amt-row"><span class="amt num">${p.amount}</span><b>درهم</b><span style="color:var(--mut)">${esc(p.per.replace("/ شهر","في الشهر").replace("/ 3 شهور","ديال 3 شهور"))}</span></div>
     ${is3?`<p class="cash-note" style="margin:10px 0 0">يعني ${Math.round(p.amount/3)} درهم في الشهر بالثمن التجريبي.</p>`:""}
     <ul>${p.feats.map(f=>`<li>${esc(f)}</li>`).join("")}</ul>
-    <img class="plan-img" src="${img}" alt="${esc(p.name)}" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='assets/images/photo-17.jpg'"></div>`}).join("");
+    <img class="plan-img" src="${img}" alt="${esc(p.name)}" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='assets/images/photo-19.jpg'"></div>`}).join("");
   $("homeClasses").innerHTML=S.classes.map(c=>{
     const left=Math.max(0,c.cap-c.booked.length),mine=hasAccess()&&c.booked.includes(me().name);
     return `<div class="row-item"><div class="avatar"><span class="glove" aria-hidden="true">★</span></div>
@@ -2678,7 +2678,7 @@ function init3D(){
     }
     [0.06,2.75,4.6,H].forEach(function(y){box(gFacade,24.2,.15,.2,M.framePlain,0,y,glassZ)});
     /* printed photos on the glass: people training */
-    var prints=[["assets/images/photo-18.jpg",-9],["assets/images/photo-19.jpg",-3],["assets/images/photo-20.jpg",3],["assets/images/photo-21.jpg",9]];
+    var prints=[["assets/images/photo-20.jpg",-9],["assets/images/photo-21.jpg",-3],["assets/images/photo-22.jpg",3],["assets/images/photo-23.jpg",9]];
     prints.forEach(function(pr){
       var mat=new THREE.MeshStandardMaterial({map:photoTex(pr[0]),roughness:.55,metalness:.02,transparent:true,opacity:.94,side:THREE.DoubleSide});
       plane(gFacade,2.86,2.62,mat,pr[1],1.38,glassZ-.04,Math.PI);
@@ -2991,7 +2991,7 @@ function init3D(){
     });
     signPlane(gGround,4.6,.8,signTex("WARM-UP · التسخين","#0c0c0e","#f0c800"),11.96,4.35,4.2,-Math.PI/2);
     /* motivational poster west wall */
-    var poster=new THREE.MeshStandardMaterial({map:photoTex("assets/images/photo-22.jpg"),roughness:.6});
+    var poster=new THREE.MeshStandardMaterial({map:photoTex("assets/images/photo-24.jpg"),roughness:.6});
     plane(gGround,3.1,2.05,poster,-11.97,2.5,-2.6,Math.PI/2);
     box(gGround,.06,2.17,3.22,M.gold,-12.0,2.5,-2.6);
   })();
@@ -3125,7 +3125,7 @@ function init3D(){
     }
     signPlane(gBox,5.2,.85,signTex("قاعة البوكس · BOXING","#0c0c0e","#f0c800"),-18,3.75,-7.96,0);
     /* giant boxing mural on the east wall */
-    var mural=new THREE.MeshStandardMaterial({map:photoTex("assets/images/photo-23.jpg"),roughness:.55});
+    var mural=new THREE.MeshStandardMaterial({map:photoTex("assets/images/photo-25.jpg"),roughness:.55});
     plane(gBox,5.6,3.15,mural,-12.02,2.35,.2,-Math.PI/2);
     box(gBox,.07,3.3,5.75,M.gold,-11.98,2.35,.2);
     /* glove rack + benches + medicine balls + battle ropes */
@@ -3181,7 +3181,7 @@ function init3D(){
     var Y=-3.6;
     /* no mirrors in the iron area: giant murals of famous boxers and
        lifters cover the whole north wall instead */
-    var northMurals=[["assets/images/photo-24.webp",-8.8],["assets/images/photo-25.jpg",-2.95],["assets/images/photo-26.jpg",2.95],["assets/images/photo-27.jpg",8.8]];
+    var northMurals=[["assets/images/photo-26.webp",-8.8],["assets/images/photo-27.jpg",-2.95],["assets/images/photo-28.jpg",2.95],["assets/images/photo-29.jpg",8.8]];
     northMurals.forEach(function(mu){
       var mat=new THREE.MeshStandardMaterial({map:photoTex(mu[0]),roughness:.5});
       plane(gBase,5.7,2.5,mat,mu[1],Y+1.72,-7.97,0);
@@ -3192,7 +3192,7 @@ function init3D(){
     });
     signPlane(gBase,6.4,.8,signTex("الماكينات والأثقال · IRON","#0c0c0e","#f0c800"),-4,Y+3.05,-7.95,0);
     /* giant murals of famous boxers / lifters on the south wall */
-    var murals=[["assets/images/photo-28.jpg",-7.6],["assets/images/photo-29.jpg",0],["assets/images/photo-30.jpg",7.6]];
+    var murals=[["assets/images/photo-30.jpg",-7.6],["assets/images/photo-31.jpg",0],["assets/images/photo-32.jpg",7.6]];
     murals.forEach(function(mu){
       var mat=new THREE.MeshStandardMaterial({map:photoTex(mu[0]),roughness:.5});
       plane(gBase,7.2,2.9,mat,mu[1],Y+1.85,9.96,Math.PI);
@@ -3347,7 +3347,7 @@ function init3D(){
       box(gGround,.05,2.05,.06,M.yellowPaint,6.33,1.72,z-1.16);
       box(gGround,.05,2.05,.06,M.yellowPaint,6.33,1.72,z+1.16);
     });
-    [["assets/images/photo-31.jpg",7.9],["assets/images/photo-32.jpg",10.4]].forEach(function(pr){
+    [["assets/images/photo-33.jpg",7.9],["assets/images/photo-34.jpg",10.4]].forEach(function(pr){
       plane(gGround,2.2,1.45,new THREE.MeshStandardMaterial({map:photoTex(pr[0]),roughness:.55}),pr[1],1.62,-1.43,0);
       box(gGround,2.3,.07,.05,M.yellowPaint,pr[1],2.38,-1.44);
       box(gGround,2.3,.07,.05,M.yellowPaint,pr[1],.86,-1.44);
@@ -3367,7 +3367,7 @@ function init3D(){
     });
     box(gUpper,1.7,.95,.08,M.black,-6.1,Y+2.95,-1.12);
     plane(gUpper,1.56,.82,M.screen,-6.1,Y+2.95,-1.17,Math.PI);
-    [["assets/images/photo-33.jpg",-3.4],["assets/images/photo-34.jpg",-1.55]].forEach(function(pr){
+    [["assets/images/photo-35.jpg",-3.4],["assets/images/photo-36.jpg",-1.55]].forEach(function(pr){
       plane(gUpper,1.55,1.05,new THREE.MeshStandardMaterial({map:photoTex(pr[0]),roughness:.55}),pr[1],Y+.95,-7.95,0);
     });
     signPlane(gUpper,3.4,.62,signTex("حصص جماعية · GROUP FITNESS","#0c0c0e","#ffd91a"),-2.3,Y+2.9,-1.06,Math.PI);

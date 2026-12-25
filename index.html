@@ -360,7 +360,7 @@
         <span class="iron-kick"><i></i> النسخة الرقمية الحية ديال الصالة</span>
         <h2 class="iron-title" dir="ltr">IRON<em>VERSE</em><span class="dt">DIGITAL TWIN</span></h2>
       </div>
-      <p class="iron-lead">هادي <b>نسخة تقريبية من الصالة ديالك، مبنية على الوصف</b>: واجهة زاج بعرض ثلاثة كراجات وباب صغير، المكملات وصاحب الصالة في اليسار، أجهزة الجري في اليمين، الفوق الدوش والخزانات، دورة لليسار لقاعة البوكس، والقبو فيه الماكينات والأثقال. <b>امشِ لداخل بعينيك</b>، واضغط على أي جهاز باش تشوف العضلات اللي كيخدم وواش خاوي ولا مشغول.</p>
+      <p class="iron-lead">هادي <b>نسخة تقريبية من الصالة ديالك، مبنية على الوصف</b>: واجهة زاج بعرض ثلاثة كراجات وباب صغير، المكملات وصاحب الصالة في اليسار، أجهزة الجري في اليمين، الفوق الدوش والخزانات، دورة لليسار لقاعة البوكس، والقبو فيه الماكينات والأثقال. <b>كل بلاصة مقسمة بحيوطة وبابها بوحدها</b>، وراك كتمشى لداخل بحال شخص واقف على الأرض — ما كاين لا طيران لا تحكم حر. اضغط على أي جهاز باش تشوف العضلات اللي كيخدم وواش خاوي ولا مشغول.</p>
     </div>
     <div class="iron-stats" id="ironStats"></div>
 
@@ -375,7 +375,7 @@
 
     <div class="iron-stage-grid">
       <div class="iron-stage" id="ironStage">
-        <canvas id="ironCanvas" aria-label="مشي من الداخل في صالة Star Fitness Two — اسحب باش تدور راسك، واستعمل العصا ولا WASD باش تمشي، واضغط على جهاز"></canvas>
+        <canvas id="ironCanvas" aria-label="مشي من الداخل في صالة Star Fitness Two بحال شخص على الأرض — اسحب باش تدور راسك، واستعمل العصا ولا WASD باش تمشي وتدخل من البيبان بين القاعات المقسمة بالحيوطة، واضغط على جهاز"></canvas>
         <div class="iron-vignette"></div>
         <div id="ironMarkers"></div>
         <div class="iron-cross" id="ironCross" aria-hidden="true"></div>
@@ -383,21 +383,17 @@
         <div class="iron-zone-pill" id="ironZonePill">راك في <b>المدخل</b></div>
         <div class="iron-joy on" id="ironJoy" aria-label="عصا المشي"><div class="knob" id="ironKnob">✥</div><span class="joy-lab">امشِ</span></div>
         <div class="iron-hud top">
-          <div class="iron-modes" role="group" aria-label="طريقة العرض">
-            <button type="button" data-mode="walk" class="on" onclick="ironMode('walk')">امشِ من الداخل</button>
-            <button type="button" data-mode="orbit" onclick="ironMode('orbit')">نظرة شاملة</button>
-            <button type="button" data-mode="top" onclick="ironMode('top')">المخطط من الفوق</button>
-          </div>
+          <span class="iron-walk-chip">راك داخل الصالة · كتمشى على الأرض بحال شخص</span>
           <span class="iron-live-chip" id="ironLiveChip"><i></i><span id="ironLiveTxt">تقدير مباشر</span></span>
         </div>
         <div class="iron-hud bottom">
           <div class="iron-tools">
             <button type="button" class="iron-tool" id="ironTourBtn" onclick="ironTour()">▶ جولة في الصالة كاملة</button>
             <button type="button" class="iron-tool" onclick="ironReset()">رجع للباب</button>
-            <button type="button" class="iron-tool icon" aria-label="قرب الكاميرا" onclick="ironZoom(0.78)">+</button>
-            <button type="button" class="iron-tool icon" aria-label="بعد الكاميرا" onclick="ironZoom(1.28)">−</button>
+            <button type="button" class="iron-tool icon" aria-label="خطوة للقدام" onclick="ironZoom(0.78)">↑</button>
+            <button type="button" class="iron-tool icon" aria-label="خطوة للخلف" onclick="ironZoom(1.28)">↓</button>
           </div>
-          <span class="iron-hint">اسحب باش تدور راسك · العصا ولا <bdi>WASD</bdi> باش تمشي · اضغط على جهاز</span>
+          <span class="iron-hint">اسحب باش تدور راسك · العصا ولا <bdi>WASD</bdi> باش تمشي على الأرض وتدخل من البيبان · اضغط على جهاز</span>
         </div>
         <div class="iron-loading" id="ironLoading"><div><span class="star-spin">★</span><b>كنفتحو ليك باب الصالة…</b><span>المدخل، البوكس، الفوق، والقبو</span></div></div>
       </div>
@@ -436,7 +432,7 @@
     <h2 class="sec">كيفاش كتخدم <em>النسخة الرقمية؟</em></h2>
     <p class="sub">من الباب حتى آخر جهاز — كلشي مربوط ببعضياتو.</p>
     <div class="iron-how">
-      <article><div class="n">01</div><h4>امشِ في الصالة من الداخل</h4><p>من الباب الصغير في واجهة الزاج: المكملات وصاحب الصالة في اليسار، أجهزة الجري في اليمين، الدروج للفوق عند الدوش والخزانات، دورة لليسار لقاعة البوكس، والهبطة للقبو عند الماكينات والأثقال.</p></article>
+      <article><div class="n">01</div><h4>امشِ في الصالة من الداخل</h4><p>من الباب الصغير في واجهة الزاج: المكملات وصاحب الصالة في اليسار، وقاعة التسخين بأجهزة الجري في اليمين ورا حيط وباب. من الممر كتطلع بالدروج للفوق عند الكارديو والدوش والخزانات، وكتدور لليسار وتدخل من باب قاعة البوكس المحاطة بالحيوطة، وكتهبط للقبو عند الماكينات والأثقال. راك كتمشى على الأرض بحال شخص، ما كاين حتى تحكم حر ولا طيران للسما.</p></article>
       <article><div class="n">02</div><h4>كل جهاز عندو الحالة ديالو</h4><p>خاوي، باقية بلاصة، ولا مشغول كامل — والعضو كيشوف قبل ما يجي واش الجهاز اللي باغي غادي يلقاه ولا يستنى، مع العضلات اللي كيخدمها.</p></article>
       <article><div class="n">03</div><h4>الدخول بكود QR كيحسب الناس</h4><p>كل عضو كيدخل بكود QR ديالو من الباب، والنسخة الرقمية كتعرف شحال ديال الناس لداخل، والأوقات الخاوية باينة في منحنى النهار كامل.</p></article>
     </div>

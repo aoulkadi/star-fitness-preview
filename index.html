@@ -360,33 +360,46 @@
         <span class="iron-kick"><i></i> النسخة الرقمية الحية ديال الصالة</span>
         <h2 class="iron-title" dir="ltr">IRON<em>VERSE</em><span class="dt">DIGITAL TWIN</span></h2>
       </div>
-      <p class="iron-lead">هادي ماشي صورة ديال الصالة — هادي <b>الصالة نفسها في نسخة رقمية</b>: دور فيها بـ360°، اضغط على أي جهاز، شوف العضلات اللي كيخدم، واش خاوي ولا مشغول، وشحال ديال الناس لداخل دابا.</p>
+      <p class="iron-lead">هادي <b>نسخة تقريبية من الصالة ديالك، مبنية على الوصف</b>: واجهة زاج بعرض ثلاثة كراجات وباب صغير، المكملات وصاحب الصالة في اليسار، أجهزة الجري في اليمين، الفوق الدوش والخزانات، دورة لليسار لقاعة البوكس، والقبو فيه الماكينات والأثقال. <b>امشِ لداخل بعينيك</b>، واضغط على أي جهاز باش تشوف العضلات اللي كيخدم وواش خاوي ولا مشغول.</p>
     </div>
     <div class="iron-stats" id="ironStats"></div>
 
+    <div class="iron-jump" role="group" aria-label="تنقل سريع بين بلايص الصالة">
+      <span class="lab">تنقل بسرعة:</span>
+      <button type="button" data-jump="entrance" class="on" onclick="ironJump('entrance')">المدخل</button>
+      <button type="button" data-jump="warmup" onclick="ironJump('warmup')">بلاصة التسخين</button>
+      <button type="button" data-jump="upstairs" onclick="ironJump('upstairs')">الفوق: الدوش والخزانات</button>
+      <button type="button" data-jump="boxing" onclick="ironJump('boxing')">قاعة البوكس</button>
+      <button type="button" data-jump="basement" onclick="ironJump('basement')">القبو: الماكينات والأثقال</button>
+    </div>
+
     <div class="iron-stage-grid">
       <div class="iron-stage" id="ironStage">
-        <canvas id="ironCanvas" aria-label="نسخة ثلاثية الأبعاد تفاعلية من صالة Star Fitness Two — اسحب للتدوير واضغط على جهاز"></canvas>
+        <canvas id="ironCanvas" aria-label="مشي من الداخل في صالة Star Fitness Two — اسحب باش تدور راسك، واستعمل العصا ولا WASD باش تمشي، واضغط على جهاز"></canvas>
         <div class="iron-vignette"></div>
         <div id="ironMarkers"></div>
+        <div class="iron-cross" id="ironCross" aria-hidden="true"></div>
+        <canvas id="ironMinimap" width="236" height="192" aria-hidden="true"></canvas>
+        <div class="iron-zone-pill" id="ironZonePill">راك في <b>المدخل</b></div>
+        <div class="iron-joy on" id="ironJoy" aria-label="عصا المشي"><div class="knob" id="ironKnob">✥</div><span class="joy-lab">امشِ</span></div>
         <div class="iron-hud top">
           <div class="iron-modes" role="group" aria-label="طريقة العرض">
-            <button type="button" data-mode="orbit" class="on" onclick="ironMode('orbit')">نظرة شاملة</button>
-            <button type="button" data-mode="inside" onclick="ironMode('inside')">داخل القاعة 360°</button>
-            <button type="button" data-mode="top" onclick="ironMode('top')">من الفوق</button>
+            <button type="button" data-mode="walk" class="on" onclick="ironMode('walk')">امشِ من الداخل</button>
+            <button type="button" data-mode="orbit" onclick="ironMode('orbit')">نظرة شاملة</button>
+            <button type="button" data-mode="top" onclick="ironMode('top')">المخطط من الفوق</button>
           </div>
           <span class="iron-live-chip" id="ironLiveChip"><i></i><span id="ironLiveTxt">تقدير مباشر</span></span>
         </div>
         <div class="iron-hud bottom">
           <div class="iron-tools">
-            <button type="button" class="iron-tool" id="ironTourBtn" onclick="ironTour()">▶ جولة سينمائية</button>
-            <button type="button" class="iron-tool" onclick="ironReset()">رجع للبداية</button>
+            <button type="button" class="iron-tool" id="ironTourBtn" onclick="ironTour()">▶ جولة في الصالة كاملة</button>
+            <button type="button" class="iron-tool" onclick="ironReset()">رجع للباب</button>
             <button type="button" class="iron-tool icon" aria-label="قرب الكاميرا" onclick="ironZoom(0.78)">+</button>
             <button type="button" class="iron-tool icon" aria-label="بعد الكاميرا" onclick="ironZoom(1.28)">−</button>
           </div>
-          <span class="iron-hint">اسحب باش تدور · اضغط على جهاز باش تشوف التفاصيل</span>
+          <span class="iron-hint">اسحب باش تدور راسك · العصا ولا <bdi>WASD</bdi> باش تمشي · اضغط على جهاز</span>
         </div>
-        <div class="iron-loading" id="ironLoading"><div><span class="star-spin">★</span><b>كنبنيو الصالة الرقمية…</b><span>الأجهزة، البلايص، والازدحام</span></div></div>
+        <div class="iron-loading" id="ironLoading"><div><span class="star-spin">★</span><b>كنفتحو ليك باب الصالة…</b><span>المدخل، البوكس، الفوق، والقبو</span></div></div>
       </div>
       <aside class="iron-panel" id="ironPanel" aria-live="polite"></aside>
     </div>
@@ -414,7 +427,7 @@
 
   <section style="padding-top:44px"><div class="wrap">
     <h2 class="sec">جميع الأجهزة، <em>وحدة بوحدة</em></h2>
-    <p class="sub">صفّي حسب العضلة ولا حسب اللي خاوي دابا، واضغط على أي جهاز باش تطير بيك الكاميرا لبلاصتو في الصالة الرقمية.</p>
+    <p class="sub">صفّي حسب العضلة ولا حسب اللي خاوي دابا، واضغط على أي جهاز باش تمشي عندو نيشان في بلاصتو في هاد النسخة التقريبية ديال الصالة.</p>
     <div class="iron-filters" id="ironFilters"></div>
     <div class="iron-eq-grid" id="ironEqGrid"></div>
   </div></section>
@@ -423,9 +436,9 @@
     <h2 class="sec">كيفاش كتخدم <em>النسخة الرقمية؟</em></h2>
     <p class="sub">من الباب حتى آخر جهاز — كلشي مربوط ببعضياتو.</p>
     <div class="iron-how">
-      <article><div class="n">01</div><h4>الدخول بكود QR كيحسب الناس</h4><p>كل عضو كيدخل بكود QR ديالو من الباب، والنسخة الرقمية كتعرف شحال ديال الناس لداخل في أي لحظة — بلا ما تحتاج تسول ولا تخمن.</p></article>
-      <article><div class="n">02</div><h4>كل جهاز عندو الحالة ديالو</h4><p>خاوي، باقية بلاصة، ولا مشغول كامل — والعضو كيشوف قبل ما يجي واش الجهاز اللي باغي غادي يلقاه ولا يستنى.</p></article>
-      <article><div class="n">03</div><h4>الأوقات الخاوية باينة</h4><p>منحنى الازدحام ديال النهار كامل قدام العضو: يختار الساعة اللي تناسبو، والصالة كتتوزع على النهار بلا زحام في ساعة وحدة.</p></article>
+      <article><div class="n">01</div><h4>امشِ في الصالة من الداخل</h4><p>من الباب الصغير في واجهة الزاج: المكملات وصاحب الصالة في اليسار، أجهزة الجري في اليمين، الدروج للفوق عند الدوش والخزانات، دورة لليسار لقاعة البوكس، والهبطة للقبو عند الماكينات والأثقال.</p></article>
+      <article><div class="n">02</div><h4>كل جهاز عندو الحالة ديالو</h4><p>خاوي، باقية بلاصة، ولا مشغول كامل — والعضو كيشوف قبل ما يجي واش الجهاز اللي باغي غادي يلقاه ولا يستنى، مع العضلات اللي كيخدمها.</p></article>
+      <article><div class="n">03</div><h4>الدخول بكود QR كيحسب الناس</h4><p>كل عضو كيدخل بكود QR ديالو من الباب، والنسخة الرقمية كتعرف شحال ديال الناس لداخل، والأوقات الخاوية باينة في منحنى النهار كامل.</p></article>
     </div>
     <p class="iron-note">الأرقام المعروضة هنا تقديرية للعرض، مبنية على نموذج ازدحام يومي. ملي تتربط النسخة الرقمية بدخول QR الحقيقي في الباب، غادي تولي الأعداد وحالة الأجهزة مباشرة من الصالة نفسها.</p>
     <div style="text-align:center;margin-top:26px;display:flex;gap:12px;justify-content:center;flex-wrap:wrap">

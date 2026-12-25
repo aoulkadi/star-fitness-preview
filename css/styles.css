@@ -921,3 +921,54 @@ nav.top button[data-v="ironverse"].on,.bottom-nav button[data-v="ironverse"].on{
 .iron-marker .pin{width:13px;height:13px}
 .iron-marker.sel .pin{width:17px;height:17px}
 
+/* ===== IRONVERSE gate: fullscreen + landscape are mandatory ===== */
+.iron-stage:fullscreen{width:100%;height:100%;border-radius:0;border:0}
+.iron-stage:-webkit-full-screen{width:100%;height:100%;border-radius:0;border:0}
+.iron-controls-bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:0 0 14px}
+.iron-controls-bar .lab{font-weight:900;color:#ffe27a}
+.iron-controls-bar .btn{margin-inline-start:auto}
+.iron-gate{position:absolute;inset:0;z-index:30;overflow-y:auto;background:#070707;transition:opacity .35s,visibility 0s .35s}
+.iron-gate.gone{opacity:0;visibility:hidden;pointer-events:none}
+.iron-gate .gate-bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.5}
+.iron-gate::after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,rgba(0,0,0,.94),rgba(0,0,0,.72) 55%,rgba(0,0,0,.55))}
+.gate-card{position:relative;z-index:2;min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:12px;padding:26px 20px calc(26px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));max-width:680px;margin:0 auto}
+.gate-card h3{font-size:clamp(30px,6vw,52px);font-weight:900;margin:2px 0 0;line-height:1.35}
+.gate-card h3 em{font-style:normal;color:var(--red2)}
+.gate-card p{color:#f0f0f3;font-size:clamp(15px,2.6vw,18px);line-height:1.9;margin:0;max-width:560px}
+.gate-card p b{color:#ffe27a}
+.gate-phone{width:128px;height:92px;display:grid;place-items:center}
+.gate-phone svg{width:118px;height:86px;animation:phoneTurn 2.8s ease-in-out infinite;transform-origin:50% 50%}
+@keyframes phoneTurn{0%,28%{transform:rotate(0)}58%,86%{transform:rotate(-90deg)}100%{transform:rotate(0)}}
+.gate-checks{display:grid;gap:9px;width:100%;max-width:520px;text-align:start}
+@media(min-width:700px){.gate-checks{grid-template-columns:1fr 1fr}}
+.gate-check{display:flex;align-items:center;gap:11px;background:rgba(10,10,12,.82);border:1.5px solid rgba(255,210,26,.65);border-radius:18px;padding:12px 15px;backdrop-filter:blur(8px)}
+.gate-check .gc-ic{font-size:24px;flex:none;width:34px;text-align:center}
+.gate-check b{display:block;font-size:16px;line-height:1.5}
+.gate-check small{display:block;color:#c9c9d1;font-weight:800;font-size:12.5px;line-height:1.6}
+.gate-check .gc-state{margin-inline-start:auto;flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-weight:900;background:rgba(240,200,0,.18);color:#ffd91a;border:1px solid rgba(240,200,0,.6)}
+.gate-check.ok{border-color:rgba(0,200,83,.7)}
+.gate-check.ok .gc-state{background:#00c853;color:#fff;border-color:#00c853}
+.gate-btn{font-size:19px;padding:17px 34px;max-width:100%}
+.gate-msg{color:#ffe27a!important;font-weight:900;font-size:14.5px!important}
+.gate-controls{display:flex;flex-direction:column;gap:5px;color:#e8e8ec;font-weight:800;font-size:14px;line-height:1.8;background:rgba(10,10,12,.72);border:1px solid var(--line);border-radius:16px;padding:11px 18px}
+.iron-joy.look{left:auto;right:16px}
+.iron-joy{display:none}
+@media(pointer:coarse){.iron-stage:fullscreen .iron-joy,.iron-stage:-webkit-full-screen .iron-joy{display:block}}
+.iron-stage.touch .iron-joy{display:block}
+.iron-stage:fullscreen .iron-joy{bottom:calc(64px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+.iron-stage:fullscreen .iron-hud.bottom{bottom:calc(12px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+.iron-tool[hidden]{display:none}
+.iron-sel-chip{position:absolute;z-index:5;bottom:calc(70px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));left:50%;transform:translateX(-50%);background:rgba(8,8,10,.88);border:1px solid rgba(240,200,0,.6);color:#fff;border-radius:999px;padding:9px 20px;font-weight:900;font-size:14px;white-space:nowrap;max-width:92%;overflow:hidden;text-overflow:ellipsis;pointer-events:none}
+.iron-sel-chip b{color:#ffe27a}
+@media(max-height:500px){
+  .gate-card{gap:8px;padding-top:14px;padding-bottom:14px}
+  .gate-phone{display:none}
+  .gate-card h3{font-size:30px}
+  .gate-card p{font-size:14.5px;line-height:1.7}
+  .gate-btn{padding:13px 26px;font-size:17px}
+}
+@media(prefers-reduced-motion:reduce){.gate-phone svg{animation:none;transform:rotate(-90deg)}}
+.iron-head{padding-inline:clamp(20px,4vw,34px)}
+@media(max-width:900px){.iron-title-row{flex-direction:column;align-items:stretch}.iron-lead{width:100%;max-width:100%}}
+@media(max-width:640px){.iron-title{font-size:13vw}}
+

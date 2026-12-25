@@ -166,6 +166,18 @@ footer{padding:54px 0 90px;text-align:center;color:var(--mut);border-top:1px sol
 @keyframes shake{0%,100%{transform:none}20%{transform:translateX(-10px)}40%{transform:translateX(10px)}60%{transform:translateX(-7px)}80%{transform:translateX(7px)}}
 #doorResult .big{font-size:clamp(30px,7vw,46px);font-weight:900;margin:10px 0 4px}
 #doorResult .avatar{width:92px;height:92px;font-size:34px;margin:0 auto}
+/* admin QR: static badge, gold door verdict — never a member entry */
+.admin-qr-card{background:linear-gradient(160deg,#2a2105,#121214 62%);border:2px solid var(--gold);border-radius:26px;padding:24px;margin-bottom:22px;box-shadow:0 18px 44px rgba(240,200,0,.22)}
+.admin-qr-grid{display:grid;gap:18px;align-items:center}
+@media(min-width:760px){.admin-qr-grid{grid-template-columns:230px 1fr}}
+.admin-qr-card h3{margin:0 0 6px;font-size:23px;font-weight:900}
+.admin-qr-card p{color:#e8e2c8;line-height:1.9;margin:0 0 12px}
+#adminQrCanvas{background:#fff;border-radius:18px;width:min(220px,70vw);height:auto;aspect-ratio:1;margin:0 auto;display:block;box-shadow:0 16px 40px rgba(0,0,0,.5)}
+.admin-title-row{display:flex;gap:10px;flex-wrap:wrap;align-items:end;margin-top:14px}
+.admin-title-row .field{flex:1;min-width:180px;margin:0}
+#doorResult.admin{display:block;background:linear-gradient(160deg,#3a2d02,#171204 65%);border:3px solid var(--gold);animation:pop .5s cubic-bezier(.2,1.4,.4,1);box-shadow:0 22px 54px rgba(240,200,0,.35)}
+#doorResult.admin .avatar{background:linear-gradient(140deg,#ffd91a,#8a6d00);color:#171204;border-color:#ffe27a}
+.admin-badge{display:inline-flex;align-items:center;gap:8px;background:var(--gold);color:#171204;border-radius:999px;padding:8px 20px;font-weight:900;font-size:17px;box-shadow:0 10px 26px rgba(240,200,0,.5)}
 /* ---------- owner ---------- */
 .kpis{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;margin-bottom:22px}
 @media(min-width:900px){.kpis{grid-template-columns:repeat(4,1fr)}}

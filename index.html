@@ -360,43 +360,63 @@
         <span class="iron-kick"><i></i> النسخة الرقمية الحية ديال الصالة</span>
         <h2 class="iron-title" dir="ltr">IRON<em>VERSE</em><span class="dt">DIGITAL TWIN</span></h2>
       </div>
-      <p class="iron-lead">هادي <b>نسخة تقريبية من الصالة ديالك، الألوان والتفاصيل ديالها مأخوذة من تصاور الصالة الحقيقية</b>: واجهة زاج طويلة بإطارات غامقة ولافتة سوداء وصفراء، كنبات زرقاء وطاولة زجاجية في الاستقبال، قاعة بوكس بطابيات صفراء وسوداء وحلبة، كارديو بأرضية خشبية فاتحة وأعمدة صفراء، وقبو ماكينات بإطارات صفراء وحمراء. الباقي ديال كل قاعة مكمل تقريبياً. <b>كل بلاصة مقسمة بحيوطة وبابها بوحدها</b>، وراك كتمشى لداخل بحال شخص واقف على الأرض — ما كاين لا طيران لا تحكم حر. اضغط على أي جهاز باش تشوف العضلات اللي كيخدم وواش خاوي ولا مشغول.</p>
+      <p class="iron-lead">هادي <b>نسخة تقريبية من الصالة ديالك، الألوان والتفاصيل ديالها مأخوذة من تصاور الصالة الحقيقية</b>: واجهة زاج طويلة بإطارات غامقة ولافتة سوداء وصفراء، كنبات زرقاء وطاولة زجاجية في الاستقبال، قاعة بوكس بطابيات صفراء وسوداء وحلبة، كارديو بأرضية خشبية فاتحة وأعمدة صفراء، وقبو ماكينات بإطارات صفراء وحمراء. الباقي ديال كل قاعة مكمل تقريبياً. <b>كل بلاصة مقسمة بحيوطة وبابها بوحدها</b>، الجولة كتخدم <b>غير في الشاشة الكاملة Full Screen</b>، وفي التليفون خاصك <b>تقلبو بالعرض</b> قبل ما تدخل. من بعد راك كتمشى برجليك من المدخل، باب بباب، بحال شخص واقف على الأرض — ما كاين لا طيران لا اختيار ديال البلاصة. في PC امشِ بالأسهم، وفي التليفون بالـAnalog. اضغط على أي جهاز باش تشوف العضلات اللي كيخدم وواش خاوي ولا مشغول.</p>
     </div>
     <div class="iron-stats" id="ironStats"></div>
 
-    <div class="iron-jump" role="group" aria-label="تنقل سريع بين بلايص الصالة">
-      <span class="lab">تنقل بسرعة:</span>
-      <button type="button" data-jump="entrance" class="on" onclick="ironJump('entrance')">المدخل</button>
-      <button type="button" data-jump="warmup" onclick="ironJump('warmup')">بلاصة التسخين</button>
-      <button type="button" data-jump="upstairs" onclick="ironJump('upstairs')">الفوق: الدوش والخزانات</button>
-      <button type="button" data-jump="boxing" onclick="ironJump('boxing')">قاعة البوكس</button>
-      <button type="button" data-jump="basement" onclick="ironJump('basement')">القبو: الماكينات والأثقال</button>
-      <button type="button" data-jump="outdoor" onclick="ironJump('outdoor')">الفضاء الخارجي</button>
+    <div class="iron-controls-bar" aria-label="شروط الدخول والتحكم في الجولة">
+      <span class="lab">التحكم:</span>
+      <span class="chip red">⛶ Full Screen إجباري</span>
+      <span class="chip red">▭ التليفون بالعرض</span>
+      <span class="chip">PC: الأسهم ↑↓←→ ولا WASD</span>
+      <span class="chip">التليفون: Analog للمشي + Analog للدوران</span>
+      <button type="button" class="btn sm" onclick="ironEnter()">دخل وامشِ في الصالة</button>
     </div>
 
     <div class="iron-stage-grid">
       <div class="iron-stage" id="ironStage">
-        <canvas id="ironCanvas" aria-label="مشي من الداخل في صالة Star Fitness Two بحال شخص على الأرض — اسحب باش تدور راسك، واستعمل العصا ولا WASD باش تمشي وتدخل من البيبان بين القاعات المقسمة بالحيوطة، واضغط على جهاز"></canvas>
+        <canvas id="ironCanvas" aria-label="مشي من الداخل في صالة Star Fitness Two بحال شخص على الأرض — الجولة كتخدم غير في الشاشة الكاملة والتليفون بالعرض؛ امشِ بالأسهم ولا WASD في PC، وبالأنالوغ في التليفون، ودخل من البيبان بين القاعات المقسمة بالحيوطة"></canvas>
         <div class="iron-vignette"></div>
         <div id="ironMarkers"></div>
         <div class="iron-cross" id="ironCross" aria-hidden="true"></div>
         <canvas id="ironMinimap" width="236" height="192" aria-hidden="true"></canvas>
         <div class="iron-zone-pill" id="ironZonePill">راك في <b>المدخل</b></div>
-        <div class="iron-joy on" id="ironJoy" aria-label="عصا المشي"><div class="knob" id="ironKnob">✥</div><span class="joy-lab">امشِ</span></div>
+        <div class="iron-joy" id="ironJoy" aria-label="أنالوغ المشي"><div class="knob" id="ironKnob">✥</div><span class="joy-lab">امشِ</span></div>
+        <div class="iron-joy look" id="ironJoyLook" aria-label="أنالوغ دوران الرأس"><div class="knob" id="ironKnobLook">◎</div><span class="joy-lab">دوّر راسك</span></div>
+        <div class="iron-sel-chip" id="ironSelChip" hidden></div>
         <div class="iron-hud top">
-          <span class="iron-walk-chip">راك داخل الصالة · كتمشى على الأرض بحال شخص</span>
+          <span class="iron-walk-chip">راك داخل الصالة · امشِ برجليك من باب لباب</span>
           <span class="iron-live-chip" id="ironLiveChip"><i></i><span id="ironLiveTxt">تقدير مباشر</span></span>
         </div>
         <div class="iron-hud bottom">
           <div class="iron-tools">
-            <button type="button" class="iron-tool" id="ironTourBtn" onclick="ironTour()">▶ جولة في الصالة كاملة</button>
+            <button type="button" class="iron-tool" id="ironExitBtn" onclick="ironExit()" hidden>✕ خرج من Full Screen</button>
             <button type="button" class="iron-tool" onclick="ironReset()">رجع للباب</button>
             <button type="button" class="iron-tool icon" aria-label="خطوة للقدام" onclick="ironZoom(0.78)">↑</button>
             <button type="button" class="iron-tool icon" aria-label="خطوة للخلف" onclick="ironZoom(1.28)">↓</button>
           </div>
-          <span class="iron-hint">اسحب باش تدور راسك · العصا ولا <bdi>WASD</bdi> باش تمشي على الأرض وتدخل من البيبان · اضغط على جهاز</span>
+          <span class="iron-hint">الأسهم ولا <bdi>WASD</bdi> للمشي · اسحب بالماوس ولا <b>Analog</b> اليمنى باش تدور راسك · <bdi>Shift</bdi> للجري · اضغط على جهاز</span>
         </div>
         <div class="iron-loading" id="ironLoading"><div><span class="star-spin">★</span><b>كنفتحو ليك باب الصالة…</b><span>المدخل، البوكس، الفوق، والقبو</span></div></div>
+        <div class="iron-gate" id="ironGate" role="dialog" aria-label="الدخول للجولة ثلاثية الأبعاد">
+          <img class="gate-bg" src="assets/images/photo-08.jpg" alt="">
+          <div class="gate-card">
+            <span class="iron-kick"><i></i> IRONVERSE · POV</span>
+            <h3>دخل للصالة <em>بحال راك فيها</em></h3>
+            <p>الجولة <b>ما كتخدمش</b> حتى تكون الشاشة كاملة <bdi>Full Screen</bdi> والتليفون مقلوب <b>بالعرض</b>، ماشي بالطول. في <bdi>PC</bdi> غير دخل <bdi>Full Screen</bdi> وامشِ بالأسهم بحال لعبة، ولكن البلاصة هي الصالة الحقيقية.</p>
+            <div class="gate-phone" aria-hidden="true"><svg viewBox="0 0 120 92" fill="none"><rect x="44" y="12" width="32" height="62" rx="7" fill="#111" stroke="#ffd91a" stroke-width="3"/><rect x="49" y="20" width="22" height="42" rx="3" fill="#f0c800" opacity=".85"/><circle cx="60" cy="68" r="2.6" fill="#ffd91a"/><path d="M18 30a34 34 0 0 1 22-16" stroke="#fff" stroke-width="3.5" stroke-linecap="round"/><path d="M41 6l1 10-10-3z" fill="#fff"/></svg></div>
+            <div class="gate-checks">
+              <div class="gate-check" id="gateFsCheck"><span class="gc-ic">⛶</span><span><b>الشاشة كاملة</b><small id="gateFsTxt">باقي ما دخلتيش Full Screen</small></span><span class="gc-state">✕</span></div>
+              <div class="gate-check" id="gateLandCheck"><span class="gc-ic">▭</span><span><b>التليفون بالعرض</b><small id="gateLandTxt">قلّب التليفون: العرض كبر من الطول</small></span><span class="gc-state">✕</span></div>
+            </div>
+            <button type="button" class="btn gate-btn" id="ironEnterBtn" onclick="ironEnter()">⛶ دخل Full Screen وامشِ في الصالة</button>
+            <p class="gate-msg" id="gateMsg" hidden></p>
+            <div class="gate-controls">
+              <span><bdi>PC</bdi>: الأسهم ↑↓←→ ولا <bdi>WASD</bdi> للمشي · اسحب بالماوس باش تدور راسك</span>
+              <span>التليفون: <b>Analog</b> اليسرى للمشي · <b>Analog</b> اليمنى باش تدور راسك</span>
+            </div>
+          </div>
+        </div>
       </div>
       <aside class="iron-panel" id="ironPanel" aria-live="polite"></aside>
     </div>
@@ -424,7 +444,7 @@
 
   <section style="padding-top:44px"><div class="wrap">
     <h2 class="sec">جميع الأجهزة، <em>وحدة بوحدة</em></h2>
-    <p class="sub">صفّي حسب العضلة ولا حسب اللي خاوي دابا، واضغط على أي جهاز باش تمشي عندو نيشان في بلاصتو في هاد النسخة التقريبية ديال الصالة.</p>
+    <p class="sub">صفّي حسب العضلة ولا حسب اللي خاوي دابا، واضغط على أي جهاز باش تشوف التفاصيل ديالو، ومن بعد دخل للجولة وامشِ عندو برجليك من المدخل.</p>
     <div class="iron-filters" id="ironFilters"></div>
     <div class="iron-eq-grid" id="ironEqGrid"></div>
   </div></section>
@@ -433,7 +453,7 @@
     <h2 class="sec">كيفاش كتخدم <em>النسخة الرقمية؟</em></h2>
     <p class="sub">من الباب حتى آخر جهاز — كلشي مربوط ببعضياتو.</p>
     <div class="iron-how">
-      <article><div class="n">01</div><h4>امشِ في الصالة من الداخل</h4><p>من الباب الصغير في واجهة الزاج الطويلة: المكملات وصاحب الصالة والكنبات الزرقاء في اليسار، وقاعة التسخين بأجهزة الجري في اليمين ورا حيط وباب. من الممر كتطلع بالدروج للفوق عند الكارديو والحصص الجماعية والدوش والخزانات، وكتدور لليسار وتدخل من باب قاعة البوكس بالطابيات الصفراء والسوداء والحلبة، وكتهبط للقبو عند الماكينات والأثقال، وكاين حتى فضاء خارجي بالعشب الاصطناعي وإطار العقلة. راك كتمشى على الأرض بحال شخص، ما كاين حتى تحكم حر ولا طيران للسما.</p></article>
+      <article><div class="n">01</div><h4>امشِ في الصالة من الداخل</h4><p>من الباب الصغير في واجهة الزاج الطويلة: المكملات وصاحب الصالة والكنبات الزرقاء في اليسار، وقاعة التسخين بأجهزة الجري في اليمين ورا حيط وباب. من الممر كتطلع بالدروج للفوق عند الكارديو والحصص الجماعية والدوش والخزانات، وكتدور لليسار وتدخل من باب قاعة البوكس بالطابيات الصفراء والسوداء والحلبة، وكتهبط للقبو عند الماكينات والأثقال، وكاين حتى فضاء خارجي بالعشب الاصطناعي وإطار العقلة. راك كتمشى على الأرض بحال شخص من المدخل، باب بباب: بالأسهم في PC وبالأنالوغ في التليفون، في الشاشة الكاملة والتليفون بالعرض. ما كاين حتى تحكم حر، لا طيران للسما، لا اختيار ديال البلاصة.</p></article>
       <article><div class="n">02</div><h4>كل جهاز عندو الحالة ديالو</h4><p>خاوي، باقية بلاصة، ولا مشغول كامل — والعضو كيشوف قبل ما يجي واش الجهاز اللي باغي غادي يلقاه ولا يستنى، مع العضلات اللي كيخدمها.</p></article>
       <article><div class="n">03</div><h4>الدخول بكود QR كيحسب الناس</h4><p>كل عضو كيدخل بكود QR ديالو من الباب، والنسخة الرقمية كتعرف شحال ديال الناس لداخل، والأوقات الخاوية باينة في منحنى النهار كامل.</p></article>
     </div>

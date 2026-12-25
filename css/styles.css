@@ -984,20 +984,17 @@ nav.top button[data-v="ironverse"].on,.bottom-nav button[data-v="ironverse"].on{
 @media(max-width:900px){.iron-title-row{flex-direction:column;align-items:stretch}.iron-lead{width:100%;max-width:100%}}
 @media(max-width:640px){.iron-title{font-size:13vw}}
 
-/* ===== ambient background from the logo: the SF mark sits behind the
-   text and info as a light watermark, with the same small yellow glow
-   as the header logo and the yellow boxes. Visible on purpose, but
-   dimmed enough that reading is untouched. ===== */
+/* ===== ambient background: only the logo itself (the SF mark with
+   STAR FITNESS under it, lifted out of its framed photo — no frame,
+   no photo behind it) sits large and faint in the middle of the black
+   screen, behind the text and info, with the same small yellow glow
+   as the header logo and the yellow boxes. Clear enough to fill the
+   black, dimmed enough that reading is untouched. ===== */
 main{position:relative;z-index:1}
 body::before,body::after{content:"";position:fixed;inset:-8vmax;z-index:0;pointer-events:none}
 body::before{
-  background:url("assets/images/photo-04.jpg") center 44%/min(86vmin,780px) auto no-repeat;
-  opacity:.17;mix-blend-mode:screen;filter:saturate(1.2) contrast(1.08);
-  -webkit-mask-image:radial-gradient(closest-side,#000 46%,transparent 82%);
-  mask-image:radial-gradient(closest-side,#000 46%,transparent 82%);
-  -webkit-mask-size:min(86vmin,780px) min(86vmin,780px);mask-size:min(86vmin,780px) min(86vmin,780px);
-  -webkit-mask-position:center 44%;mask-position:center 44%;
-  -webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;
+  background:url("assets/images/photo-04.png") center 46%/min(94vmin,900px) auto no-repeat;
+  opacity:.14;
   animation:logoBreath 9s ease-in-out infinite alternate;
 }
 body::after{
@@ -1007,13 +1004,13 @@ body::after{
     repeating-linear-gradient(115deg,rgba(255,255,255,.02) 0 1px,transparent 1px 72px);
   animation:glowDrift 14s ease-in-out infinite alternate;
 }
-@keyframes logoBreath{from{opacity:.145;transform:scale(1)}to{opacity:.195;transform:scale(1.025)}}
+@keyframes logoBreath{from{opacity:.115;transform:scale(1)}to{opacity:.155;transform:scale(1.02)}}
 @keyframes glowDrift{from{opacity:.8;transform:translate3d(0,0,0)}to{opacity:1;transform:translate3d(-1.2%,1%,0)}}
 /* white section: same logo, washed out under warm white but still there */
 .light{background:
   radial-gradient(560px 340px at 92% 0%,rgba(240,200,0,.18),transparent 65%),
-  radial-gradient(closest-side,rgba(255,255,255,.87),rgba(255,252,240,.99) 80%),
-  url("assets/images/photo-05.jpg") center/min(72vmin,620px) auto no-repeat,#fff}
+  linear-gradient(rgba(255,255,255,.86),rgba(255,252,240,.94)),
+  url("assets/images/photo-05.png") center/min(80vmin,700px) auto no-repeat,#fff}
 .step{border:1px solid rgba(0,0,0,.05);background-image:radial-gradient(340px 200px at 88% -12%,rgba(240,200,0,.16),transparent 62%)}
 /* info surfaces: a soft yellow sheen from the top corner, like light
    falling from the logo — no change to layout or text contrast */
@@ -1025,36 +1022,42 @@ body::after{
 .panel,.card,.sheet,.iron-time,.iron-panel{
   background-image:
     radial-gradient(420px 220px at 88% -10%,rgba(240,200,0,.11),transparent 62%),
-    linear-gradient(rgba(13,13,16,.865),rgba(13,13,16,.865)),
-    url("assets/images/photo-06.jpg");
+    linear-gradient(rgba(13,13,16,.88),rgba(13,13,16,.88)),
+    url("assets/images/photo-06.png");
   background-repeat:no-repeat,no-repeat,no-repeat;
-  background-position:88% -10%,0 0,left -34px bottom -34px;
-  background-size:auto,auto,190px auto}
+  background-position:88% -10%,0 0,left -18px bottom -12px;
+  background-size:auto,auto,220px auto}
 .iron-time{background-color:#101013}
 .qr-card{background-color:#101013;background-image:
   radial-gradient(420px 240px at 88% -10%,rgba(240,200,0,.14),transparent 62%),
-  linear-gradient(rgba(13,13,16,.88),rgba(13,13,16,.88)),
-  url("assets/images/photo-07.jpg");
+  linear-gradient(rgba(13,13,16,.9),rgba(13,13,16,.9)),
+  url("assets/images/photo-07.png");
   background-repeat:no-repeat,no-repeat,no-repeat;
-  background-position:88% -10%,0 0,left -30px bottom -30px;
-  background-size:auto,auto,170px auto}
+  background-position:88% -10%,0 0,left -16px bottom -10px;
+  background-size:auto,auto,200px auto}
 .auth-card{background-image:
   radial-gradient(420px 240px at 88% -10%,rgba(240,200,0,.12),transparent 62%),
-  linear-gradient(rgba(13,13,16,.9),rgba(13,13,16,.9)),
-  url("assets/images/photo-08.jpg")!important;
+  linear-gradient(rgba(13,13,16,.91),rgba(13,13,16,.91)),
+  url("assets/images/photo-08.png")!important;
   background-repeat:no-repeat,no-repeat,no-repeat!important;
-  background-position:88% -10%,0 0,left -28px bottom -28px!important;
-  background-size:auto,auto,160px auto!important}
+  background-position:88% -10%,0 0,left -14px bottom -8px!important;
+  background-size:auto,auto,190px auto!important}
 #auth::before{background:
   radial-gradient(640px 440px at 90% -6%,rgba(240,200,0,.18),transparent 65%),
-  linear-gradient(0deg,rgba(0,0,0,.94),rgba(0,0,0,.86) 55%,rgba(0,0,0,.78)),
-  url("assets/images/photo-09.jpg") center/min(80vmin,660px) auto no-repeat!important}
+  linear-gradient(0deg,rgba(0,0,0,.93),rgba(0,0,0,.87) 55%,rgba(0,0,0,.84)),
+  url("assets/images/photo-09.png") center 46%/min(92vmin,820px) auto no-repeat!important}
+/* desktop login: the form half is plain black — let the faint logo
+   show there instead of hiding it behind the wrap's solid fill */
+@media(min-width:900px){
+  .auth-wrap{background:transparent}
+  #auth::before{background-position:76% 46%!important;background-size:min(74vmin,660px) auto!important}
+}
 footer{background-image:radial-gradient(720px 360px at 50% -24%,rgba(240,200,0,.08),transparent 66%)}
 h2.sec em{text-shadow:0 0 26px rgba(240,200,0,.35)}
 .light h2.sec em{text-shadow:none}
 input:focus,select:focus,textarea:focus{box-shadow:0 0 0 4px rgba(240,200,0,.14)}
 @media(max-width:640px){
-  body::before{background-size:min(104vmin,520px) auto;-webkit-mask-size:min(104vmin,520px) min(104vmin,520px);mask-size:min(104vmin,520px) min(104vmin,520px)}
+  body::before{background-size:min(96vmin,520px) auto}
   body::after{background:
     radial-gradient(420px 320px at 96% -6%,rgba(240,200,0,.12),transparent 65%),
     radial-gradient(380px 300px at -10% 104%,rgba(255,217,26,.08),transparent 66%),
